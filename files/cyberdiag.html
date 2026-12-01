@@ -43,6 +43,7 @@
   }
   .panel h2{margin:0 0 .5em; font-size:1.15rem}
   .panel p{margin:.4em 0}
+  .qtext .en { display:block; margin-top:8px; font-size:.85rem; color:var(--muted); font-style:italic; }
   .muted{color:var(--muted); font-size:.9rem}
   .note{border-left:3px solid var(--accent); padding-left:14px; color:var(--muted); font-size:.9rem; margin:16px 0}
   .btn{
@@ -146,10 +147,8 @@
 /* ============================================================
    赛博诊断 · 骨架版（2026-12-01）
    ------------------------------------------------------------
-   已完成：页面流程、进度存取、SDS/SAS 题干与计分、结果文本生成。
-   待补（题干核到权威版本后填）：
-     - DARS 17 题题干 + 四个维度题号分布
-     - SCL-90 90 题题干 + 九个因子题号归属
+   已完成：页面流程、进度存取、四份量表题干与计分、结果文本生成。
+   题目来源见各量表 items 上方的注释（SDS/SAS 高校心理中心公开页，DARS 北大六院团队英文原题直译，SCL-90 王征宇译稿版）。
    ============================================================ */
 
 const STORE_KEY = 'cyberdiag.v1';
@@ -240,8 +239,33 @@ const SCALES = {
       { v: 4, label: '非常符合' }
     ],
     reverse: [],
-    dims: null, // TODO: 维度题号分布（A 兴趣 / B 食物 / C 社交 / D 感官），按原版核
-    items: null // TODO
+    dims: [
+      { k: 'A', name: '兴趣爱好 / 消遣' },
+      { k: 'B', name: '食物 / 饮品' },
+      { k: 'C', name: '社交活动' },
+      { k: 'D', name: '感官体验' }
+    ],
+    // 英文原题：PMC12012943（北大六院团队，BMC Psychology 2025）Fig.1 给出的 17 条；
+    // 中文是直译，网上没找到公开的权威中译全文，页面上英文原句一并标注。
+    items: [
+      { f: 'A', t: '我会享受做这些事', en: 'I would enjoy these activities' },
+      { f: 'A', t: '我会花时间去做这些事', en: 'I would spend time doing these activities' },
+      { f: 'A', t: '我想做这些事', en: 'I want to do these activities' },
+      { f: 'A', t: '这些事会让我感兴趣', en: 'These activities would interest me' },
+      { f: 'B', t: '我会尽力去弄到或做这些食物 / 饮料', en: 'I would make an effort to get/make these foods/drinks' },
+      { f: 'B', t: '我会享受这些食物 / 饮料', en: 'I would enjoy these foods/drinks' },
+      { f: 'B', t: '我想吃这些食物 / 喝这些饮料', en: 'I want to have these foods/drinks' },
+      { f: 'B', t: '我会尽可能多吃这些食物', en: 'I would eat as much of these foods as I could' },
+      { f: 'C', t: '花时间做这些事会让我开心', en: 'Spending time doing these things would make me happy' },
+      { f: 'C', t: '我会对需要和别人一起做的事感兴趣', en: 'I would be interested in doing things that involve other people' },
+      { f: 'C', t: '我会主动去筹划这些活动', en: 'I would be the one to plan these activities' },
+      { f: 'C', t: '我会积极参与这些社交活动', en: 'I would actively participate in these social activities' },
+      { f: 'D', t: '我会主动去寻求这些体验', en: 'I would actively seek out these experiences' },
+      { f: 'D', t: '想到这些体验我会兴奋', en: 'I get excited thinking about these experiences' },
+      { f: 'D', t: '如果我能有这些体验，我会细细品味每一刻', en: 'If I were to have these experiences I would savor every moment' },
+      { f: 'D', t: '我想拥有这些体验', en: 'I want to have these experiences' },
+      { f: 'D', t: '我会努力花时间去获得这些体验', en: 'I would make an effort to spend time having these experiences' }
+    ]
   },
   scl90: {
     name: 'SCL-90 症状自评',
@@ -255,8 +279,112 @@ const SCALES = {
       { v: 5, label: '严重' }
     ],
     reverse: [],
-    factors: null, // TODO: 九个因子的题号归属，按原版核
-    items: null // TODO
+    // 因子题号归属按 9+1 因子标准（见下方 factors）；题干取自山西大学公开页
+    // （注明参考王征宇 1984 译稿），明显笔误已按标准版修正。
+    factors: [
+      { k: '躯体化', items: [1,4,12,27,40,42,48,49,52,53,56,58] },
+      { k: '强迫', items: [3,9,10,28,38,45,46,51,55,65] },
+      { k: '人际', items: [6,21,34,36,37,41,61,69,73] },
+      { k: '抑郁', items: [5,14,15,20,22,26,29,30,31,32,54,71,79] },
+      { k: '焦虑', items: [2,17,23,33,39,57,72,78,80,86] },
+      { k: '敌对', items: [11,24,63,67,74,81] },
+      { k: '恐怖', items: [13,25,47,50,70,75,82] },
+      { k: '偏执', items: [8,18,43,68,76,83] },
+      { k: '精神病性', items: [7,16,35,62,77,84,85,87,88,90] },
+      { k: '其它', items: [19,44,59,60,64,66,89] }
+    ],
+    items: [
+      { f: '躯体化', t: '头痛' },
+      { f: '焦虑', t: '神经过敏，心中不踏实' },
+      { f: '强迫', t: '头脑中有不必要的想法或字句盘旋' },
+      { f: '躯体化', t: '头昏或昏倒' },
+      { f: '抑郁', t: '对异性的兴趣减退' },
+      { f: '人际', t: '对旁人责备求全' },
+      { f: '精神病性', t: '感到别人能控制您的思想' },
+      { f: '偏执', t: '责怪别人制造麻烦' },
+      { f: '强迫', t: '忘性大' },
+      { f: '强迫', t: '担心自己的衣饰整齐及仪态的端正' },
+      { f: '敌对', t: '容易烦恼和激动' },
+      { f: '躯体化', t: '胸痛' },
+      { f: '恐怖', t: '害怕空旷的场所或街道' },
+      { f: '抑郁', t: '感到自己的精力下降，活动减慢' },
+      { f: '抑郁', t: '想结束自己的生命' },
+      { f: '精神病性', t: '听到旁人听不到的声音' },
+      { f: '焦虑', t: '发抖' },
+      { f: '偏执', t: '感到大多数人都不可信任' },
+      { f: '其它', t: '胃口不好' },
+      { f: '抑郁', t: '容易哭泣' },
+      { f: '人际', t: '同异性相处时感到害羞不自在' },
+      { f: '抑郁', t: '感到受骗、中了圈套或有人想抓住您' },
+      { f: '焦虑', t: '无缘无故地突然感到害怕' },
+      { f: '敌对', t: '自己不能控制地发脾气' },
+      { f: '恐怖', t: '怕单独出门' },
+      { f: '抑郁', t: '经常责怪自己' },
+      { f: '躯体化', t: '腰痛' },
+      { f: '强迫', t: '感到难以完成任务' },
+      { f: '抑郁', t: '感到孤独' },
+      { f: '抑郁', t: '感到苦闷' },
+      { f: '抑郁', t: '过分担忧' },
+      { f: '抑郁', t: '对事物不感兴趣' },
+      { f: '焦虑', t: '感到害怕' },
+      { f: '人际', t: '您的感情容易受到伤害' },
+      { f: '精神病性', t: '旁人能知道您的私下想法' },
+      { f: '人际', t: '感到别人不理解您、不同情您' },
+      { f: '人际', t: '感到人们对您不友好，不喜欢您' },
+      { f: '强迫', t: '做事必须做得很慢以保证做得正确' },
+      { f: '焦虑', t: '心跳得很厉害' },
+      { f: '躯体化', t: '恶心或胃部不舒服' },
+      { f: '人际', t: '感到比不上他人' },
+      { f: '躯体化', t: '肌肉酸痛' },
+      { f: '偏执', t: '感到有人在监视您、谈论您' },
+      { f: '其它', t: '难以入睡' },
+      { f: '强迫', t: '做事必须反复检查' },
+      { f: '强迫', t: '难以作出决定' },
+      { f: '恐怖', t: '怕乘电车、公共汽车、地铁或火车' },
+      { f: '躯体化', t: '呼吸有困难' },
+      { f: '躯体化', t: '一阵阵发冷或发热' },
+      { f: '恐怖', t: '因为感到害怕而避开某些东西、场合或活动' },
+      { f: '强迫', t: '脑子变空了' },
+      { f: '躯体化', t: '身体发麻或刺痛' },
+      { f: '躯体化', t: '喉咙有梗塞感' },
+      { f: '抑郁', t: '感到没有前途没有希望' },
+      { f: '强迫', t: '不能集中注意' },
+      { f: '躯体化', t: '感到身体的某一部分软弱无力' },
+      { f: '焦虑', t: '感到紧张或容易紧张' },
+      { f: '躯体化', t: '感到手或脚发重' },
+      { f: '其它', t: '想到死亡的事' },
+      { f: '其它', t: '吃得太多' },
+      { f: '人际', t: '当别人看着您或谈论您时感到不自在' },
+      { f: '精神病性', t: '有一些不属于您自己的想法' },
+      { f: '敌对', t: '有想打人或伤害他人的冲动' },
+      { f: '其它', t: '醒得太早' },
+      { f: '强迫', t: '必须反复洗手、点数' },
+      { f: '其它', t: '睡得不稳不深' },
+      { f: '敌对', t: '有想摔坏或破坏东西的冲动' },
+      { f: '偏执', t: '有一些别人没有的想法' },
+      { f: '人际', t: '感到对别人神经过敏' },
+      { f: '恐怖', t: '在商店或电影院等人多的地方感到不自在' },
+      { f: '抑郁', t: '感到任何事情都很困难' },
+      { f: '焦虑', t: '一阵阵恐惧或惊恐' },
+      { f: '人际', t: '感到在公共场合吃东西很不舒服' },
+      { f: '敌对', t: '经常与人争论' },
+      { f: '恐怖', t: '单独一人时神经很紧张' },
+      { f: '偏执', t: '别人对您的成绩没有作出恰当的评价' },
+      { f: '精神病性', t: '即使和别人在一起也感到孤单' },
+      { f: '焦虑', t: '感到坐立不安心神不定' },
+      { f: '抑郁', t: '感到自己没有什么价值' },
+      { f: '焦虑', t: '感到熟悉的东西变成陌生或不像是真的' },
+      { f: '敌对', t: '大叫或摔东西' },
+      { f: '恐怖', t: '害怕会在公共场合昏倒' },
+      { f: '偏执', t: '感到别人想占您的便宜' },
+      { f: '精神病性', t: '为一些有关性的想法而很苦恼' },
+      { f: '精神病性', t: '您认为应该因为自己的过错而受到惩罚' },
+      { f: '焦虑', t: '感到要赶快把事情作完' },
+      { f: '精神病性', t: '感到自己的身体有严重问题' },
+      { f: '精神病性', t: '从未感到和其他人很亲近' },
+      { f: '精神病性', t: '感到自己有罪' },
+      { f: '精神病性', t: '感到自己的脑子有毛病' }
+    ]
   }
 };
 
@@ -309,9 +437,14 @@ function renderQuestion() {
   const i = cur.idx;
   document.getElementById('qhead').textContent = '第 ' + (i + 1) + ' 题 / 共 ' + s.count + ' 题' + (s.name ? ' · ' + s.name : '');
   const item = s.items ? s.items[i] : null;
-  document.getElementById('qtext').textContent = item && item.t
-    ? item.t
-    : '【待补】第 ' + (i + 1) + ' 题题干（原文核对后填入）';
+  const dimName = item && item.f ? ' · ' + item.f : '';
+  document.getElementById('qhead').textContent = '第 ' + (i + 1) + ' 题 / 共 ' + s.count + ' 题' + (s.name ? ' · ' + s.name : '') + dimName;
+  const qEl = document.getElementById('qtext');
+  if (item && item.t) {
+    qEl.innerHTML = item.t + (item.en ? '<span class="en">' + item.en + '</span>' : '');
+  } else {
+    qEl.textContent = '【待补】第 ' + (i + 1) + ' 题题干（原文核对后填入）';
+  }
   const opts = document.getElementById('opts');
   opts.innerHTML = '';
   s.options.forEach(o => {
@@ -353,18 +486,29 @@ function scoreSAS(ans) {
   return { raw, std, level };
 }
 function scoreDARS(ans) {
-  // TODO: 维度题号分布核到原版后填，现在只算总分
+  const out = {};
+  SCALES.dars.dims.forEach(d => { out[d.k] = { total: 0, max: 0, count: 0 }; });
+  SCALES.dars.items.forEach((it, i) => {
+    const v = ans[i];
+    if (v == null) return;
+    out[it.f].total += v; out[it.f].max += 4; out[it.f].count++;
+  });
   let total = 0;
-  ans.forEach(v => { total += v; });
-  return { total, max: SCALES.dars.count * 4 };
+  ans.forEach(v => { if (v != null) total += v; });
+  return { total, dims: out, max: SCALES.dars.count * 4 };
 }
 function scoreSCL90(ans) {
   const total = ans.reduce((a, b) => a + b, 0);
   const mean = +(total / ans.length).toFixed(2);
   const positive = ans.filter(v => v > 1).length;
   const posMean = positive > 0 ? +(total / positive).toFixed(2) : 0;
-  // TODO: 九因子题号归属核到原版后补因子均分
-  return { total, mean, positive, negative: ans.length - positive, posMean };
+  const factors = {};
+  SCALES.scl90.factors.forEach(f => {
+    let sum = 0, n = 0;
+    f.items.forEach(k => { const v = ans[k - 1]; if (v != null) { sum += v; n++; } });
+    factors[f.k] = { mean: n ? +(sum / n).toFixed(2) : 0, n };
+  });
+  return { total, mean, positive, negative: ans.length - positive, posMean, factors };
 }
 
 /* ---------- 结果 ---------- */
@@ -384,13 +528,22 @@ function showResult(id) {
     text = 'SAS 总粗分 ' + r.raw + '，标准分 ' + r.std + '，分级 ' + r.level;
   } else if (id === 'dars') {
     const r = scoreDARS(ans);
-    body = '<p><strong>总分：</strong>' + r.total + ' / ' + r.max + '</p><p class="muted">四个维度得分待原版题号核对后补上。</p>';
+    let rows = '';
+    SCALES.dars.dims.forEach(d => {
+      const x = r.dims[d.k];
+      rows += '<tr><td>' + d.name + '</td><td>' + x.total + '</td><td>' + x.max + '</td><td>' + (x.count ? (x.total / x.count).toFixed(2) : '—') + '</td></tr>';
+    });
+    body = '<p><strong>总分：</strong>' + r.total + ' / ' + r.max + '</p>' +
+      '<table><thead><tr><th>维度</th><th>得分</th><th>满分</th><th>均分</th></tr></thead><tbody>' + rows + '</tbody></table>';
     text = 'DARS 总分 ' + r.total + ' / ' + r.max;
   } else {
     const r = scoreSCL90(ans);
+    let rows = '';
+    const keys = Object.keys(r.factors).sort((a, b) => r.factors[b].mean - r.factors[a].mean);
+    keys.forEach(k => { rows += '<tr><td>' + k + '</td><td>' + r.factors[k].mean + '</td><td>' + r.factors[k].n + '</td></tr>'; });
     body = '<p><strong>总分：</strong>' + r.total + '　<strong>总均分：</strong>' + r.mean + '</p>' +
       '<p><strong>阳性项目数：</strong>' + r.positive + '　<strong>阴性项目数：</strong>' + r.negative + '　<strong>阳性症状均分：</strong>' + r.posMean + '</p>' +
-      '<p class="muted">九个因子的均分待原版题号核对后补上。</p>';
+      '<table><thead><tr><th>因子</th><th>均分</th><th>题数</th></tr></thead><tbody>' + rows + '</tbody></table>';
     text = 'SCL-90 总分 ' + r.total + '，总均分 ' + r.mean + '，阳性项目数 ' + r.positive + '，阳性症状均分 ' + r.posMean;
   }
 
