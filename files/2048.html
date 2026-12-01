@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>2048 · 白尘的小游戏</title>
+<script src="theme.js"></script>
 <style>
   :root{
     --bg-top:#eff6fe; --bg-bottom:#dbeaf8;
@@ -14,8 +15,7 @@
     --tile-2:#eee4da; --tile-4:#ede0c8;
     --tile-text-dark:#776e65;
   }
-  @media (prefers-color-scheme: dark){
-    :root{
+  html[data-theme="dark"]{
       --bg-top:#0d1620; --bg-bottom:#16232f;
       --panel:#17232f; --panel-top:#1e2d3c;
       --line:#24384a; --line-strong:#2f4759;
@@ -23,7 +23,6 @@
       --pad:#23364a; --cell:#2a3e53;
       --tile-2:#3a5068; --tile-4:#46607c;
       --tile-text-dark:#e8f0f8;
-    }
   }
   *{box-sizing:border-box}
   body{

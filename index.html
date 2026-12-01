@@ -38,11 +38,10 @@
   --wash: rgba(255, 255, 255, 0.5);
   --wash-strong: rgba(255, 255, 255, 0.62);
   --scrim: rgba(30, 45, 60, 0.38);
-  /* 子定向按钮的底色：浅色下透明（背景本身就是浅渐变，看不出来）；
-     深色下必须是不透明的，否则背景粒子会从按钮底下透出来。 */
-  --chip: transparent;
-  --chip-hover: var(--wash);
-  --chip-active: var(--accent-soft);
+  /* 子定向按钮的底色：不透明、比页面背景亮一档（2026-12-02 主人定） */
+  --chip: #f6faff;
+  --chip-hover: #eaf3ff;
+  --chip-active: #e3effc;
   --shadow-soft: 0 3px 12px rgba(70, 110, 150, 0.10);
   --shadow-lift: 0 20px 46px rgba(63, 116, 168, 0.20);
   --shadow-deep: 0 34px 84px rgba(40, 80, 120, 0.30);
@@ -70,9 +69,9 @@ html[data-theme="dark"] {
   --wash-strong: rgba(255, 255, 255, 0.055);
   --scrim: rgba(2, 8, 14, 0.62);
   /* 深色下的实底：正常 / 悬停 / 选中三种状态都不透明，粒子透不上来 */
-  --chip: #101c27;
-  --chip-hover: #16273a;
-  --chip-active: #1b3047;
+  --chip: #1b2c3e;
+  --chip-hover: #22374c;
+  --chip-active: #24384f;
   --shadow-soft: 0 3px 14px rgba(0, 0, 0, 0.38);
   --shadow-lift: 0 20px 48px rgba(0, 0, 0, 0.50);
   --shadow-deep: 0 34px 88px rgba(0, 0, 0, 0.62);
@@ -686,10 +685,11 @@ html[data-theme="dark"] .pool { display: grid; }
   .side-col {
     position: fixed; top: 0; bottom: 0; width: 280px; max-width: 82vw;
     background: var(--panel-top); border-right: 1px solid var(--line);
-    transform: translateX(-100%); transition: transform .22s ease; z-index: 60;
+    transform: translateX(-100%); visibility: hidden;
+    transition: transform .22s ease, visibility 0s .22s; z-index: 60;
   }
   .side-col.side-right { right: 0; left: auto; border-right: 0; border-left: 1px solid var(--line); transform: translateX(100%); }
-  .side-col.open { transform: translateX(0); }
+  .side-col.open { transform: translateX(0); visibility: visible; transition: transform .22s ease; }
 }
 /* ===== 主页入口卡片（2026-12-02） ===== */
 .home-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.9rem; margin: 1.3rem 0 2.2rem; }

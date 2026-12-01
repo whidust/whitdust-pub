@@ -1,32 +1,249 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>多K音游 · 音效模式切换</title>
+  <script src="theme.js"></script>
   <style>
+    /* ===== 配色变量 =====
+       只由 <html data-theme="light|dark"> 控制：:root 是浅色，html[data-theme="dark"] 是深色。
+       与主站 index.html 同一套色板。 */
+    :root {
+      color-scheme: light;
+      --bg-top:#eff6fe;
+      --bg-bottom:#dbeaf8;
+      --panel:#fbfdff;
+      --panel-top:#ffffff;
+      --line:#cfe0f2;
+      --line-strong:#b9d3ea;
+      --fg:#22303f;
+      --muted:#6f869c;
+      --accent:#3f74a8;
+      --accent-soft:rgba(63,116,168,.12);
+      --accent-grad:linear-gradient(142deg,#5189c2 0%,#33628c 100%);
+      --radius:18px;
+      --radius-sm:13px;
+      --shadow-soft:0 3px 12px rgba(70,110,150,.10);
+      /* 棋盘专用色：凹槽底色、命中音辉光、按错提示红、键位投影 */
+      --board:#dfebf9;
+      --glow:rgba(63,116,168,.42);
+      --danger:#d34a3f;
+      --key-shadow:0 1px 2px rgba(45,85,125,.12);
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg-top:#0d1620;
+      --bg-bottom:#16232f;
+      --panel:#17232f;
+      --panel-top:#1e2d3c;
+      --line:#24384a;
+      --line-strong:#2f4759;
+      --fg:#dce7f2;
+      --muted:#8199ae;
+      --accent:#6da8dc;
+      --accent-soft:rgba(109,168,220,.16);
+      --accent-grad:linear-gradient(142deg,#83bceb 0%,#4a86bb 100%);
+      --shadow-soft:0 3px 14px rgba(0,0,0,.38);
+      --board:#0c1520;
+      --glow:rgba(109,168,220,.50);
+      --danger:#ff6f6f;
+      --key-shadow:0 1px 2px rgba(0,0,0,.45);
+    }
+
     * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
-    body { background:#f3efe8; min-height:100vh; display:flex; justify-content:center; align-items:center; font-family:system-ui,sans-serif; padding:1rem; }
-    .game-container { background:rgba(255,250,245,0.95); border-radius:2.5rem; padding:1.5rem 2rem 2rem; box-shadow:0 25px 40px rgba(0,0,0,0.12); display:flex; flex-direction:column; align-items:center; gap:1rem; max-width:98vw; }
-    .mode-selector,.pattern-selector,.sound-selector { display:flex; gap:0.5rem; flex-wrap:wrap; justify-content:center; }
-    .mode-btn,.pattern-btn,.sound-btn { background:rgba(230,220,205,0.6); border:1px solid rgba(170,150,130,0.4); color:#5e5548; padding:0.4rem 1rem; border-radius:2rem; font-weight:600; font-size:0.9rem; cursor:pointer; transition:0.2s; white-space:nowrap; }
-    .mode-btn.active,.pattern-btn.active,.sound-btn.active { background:#c9b99a; color:#2a241c; border-color:#a08c70; box-shadow:0 3px 10px rgba(0,0,0,0.15); font-weight:700; }
-    .pattern-btn:disabled,.sound-btn:disabled { opacity:0.4; pointer-events:none; filter:grayscale(0.5); }
-    .grid { display:grid; column-gap:0.6rem; row-gap:0.4rem; background:#1a1a24; border-radius:2rem; padding:0.8rem; box-shadow:inset 0 3px 12px rgba(0,0,0,0.4); touch-action:manipulation; min-height:320px; contain:layout style; width:fit-content; transition:border 0.05s,box-shadow 0.05s; }
-    .wrong-flash { animation:shake 0.2s ease-in-out; border:2px solid #ff5555; box-shadow:0 0 16px rgba(255,80,80,0.6)!important; }
+    html { -webkit-text-size-adjust:100%; }
+
+    body {
+      min-height:100vh;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      padding: clamp(10px,2.2vw,22px);
+      background: linear-gradient(180deg,var(--bg-top),var(--bg-bottom)) fixed;
+      color: var(--fg);
+      font-family: system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 外框：一块主站风格的面板 */
+    .game-container {
+      width:100%;
+      max-width:34rem;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap: clamp(10px,1.8vw,16px);
+      padding: clamp(12px,3vw,24px);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .mode-selector,.pattern-selector,.sound-selector { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; align-items:center; }
+
+    /* 次级按钮 */
+    .mode-btn,.pattern-btn,.sound-btn {
+      font: inherit;
+      font-size:0.86rem;
+      font-weight:600;
+      line-height:1.15;
+      padding:8px 14px;
+      border-radius: var(--radius-sm);
+      border:1px solid var(--line-strong);
+      background: var(--panel-top);
+      color: var(--fg);
+      cursor:pointer;
+      white-space:nowrap;
+      transition: background .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease;
+    }
+    .mode-btn:hover,.pattern-btn:hover,.sound-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .mode-btn.active,.pattern-btn.active,.sound-btn.active {
+      background: var(--accent-grad);
+      border-color: transparent;
+      color:#fff;
+      font-weight:700;
+      box-shadow: 0 3px 12px var(--glow);
+    }
+    .pattern-btn:disabled,.sound-btn:disabled { opacity:.42; pointer-events:none; }
+
+    /* 棋盘：比面板暗一档的凹槽（--board），配 line 描边和内投影 */
+    .grid {
+      display:grid;
+      column-gap: clamp(4px,1vw,8px);
+      row-gap: clamp(3px,.8vw,6px);
+      width: fit-content;
+      max-width:100%;
+      padding: clamp(6px,1.2vw,10px);
+      background: var(--board);
+      border:1px solid var(--line);
+      border-radius: calc(var(--radius) - 4px);
+      box-shadow: inset 0 2px 8px rgba(20,45,70,.14);
+      touch-action: manipulation;
+      min-height:320px;
+      contain: layout style;
+      transition: border .05s, box-shadow .05s;
+    }
+    .wrong-flash {
+      animation: shake .2s ease-in-out;
+      border:2px solid var(--danger);
+      box-shadow: 0 0 16px var(--danger) !important;
+    }
     @keyframes shake { 0%,100%{ transform:translateX(0); } 25%{ transform:translateX(-4px); } 75%{ transform:translateX(4px); } }
-    .cell { border-radius:0.6rem; background:#2a2a36; box-shadow:0 0 0 1px rgba(255,255,255,0.05); cursor:pointer; border:none; width:clamp(2.6rem,14vmin,4rem); height:clamp(3.9rem,21vmin,6rem); }
-    .cell.black { background:radial-gradient(circle at 30% 30%, #ffffff, #d8d8e0); box-shadow:0 0 12px rgba(255,255,255,0.5); }
-    .cell.black.special { background:radial-gradient(circle at 30% 30%, #5ba0ff, #1e3a6e); box-shadow:0 0 14px rgba(74,158,255,0.65); }
+
+    /* 键位格子：空位是"浅一档的底"，命中音才亮成主色 */
+    .cell {
+      width: clamp(2rem,10vw,3.6rem);
+      aspect-ratio: 2 / 3;
+      border-radius:9px;
+      border:1px solid var(--line-strong);
+      background: var(--panel-top);
+      box-shadow: var(--key-shadow);
+      cursor:pointer;
+      transition: background .12s ease, border-color .12s ease, box-shadow .12s ease;
+    }
+    .cell.black {
+      background: var(--accent-grad);
+      border-color: transparent;
+      box-shadow: 0 2px 10px var(--glow), inset 0 0 0 1px rgba(255,255,255,.28);
+    }
+    /* 特殊列：白心 + 主色外圈，和普通音区分开 */
+    .cell.black.special {
+      background: radial-gradient(circle at 34% 26%, #ffffff 0%, var(--accent) 78%);
+      border-color: transparent;
+      box-shadow: 0 2px 14px var(--glow), inset 0 0 0 1px rgba(255,255,255,.45);
+    }
     .cell.black.bottom-row { }
-    .cell:active { box-shadow:inset 0 0 0 2px rgba(200,200,220,0.7); filter:brightness(1.15); }
-    .info-panel { display:flex; gap:0.8rem; align-items:center; flex-wrap:wrap; justify-content:center; color:#5e5548; font-weight:500; background:rgba(250,243,235,0.8); padding:0.6rem 1.8rem; border-radius:3rem; font-size:1rem; }
-    .stat { background:#e7ddd0; padding:0.3rem 1rem; border-radius:2rem; color:#3e3529; font-weight:700; font-size:1.3rem; }
-    .reset-btn { background:rgba(230,220,205,0.7); border:1px solid rgba(170,150,130,0.5); color:#4e4438; padding:0.5rem 1.4rem; border-radius:2rem; font-weight:600; font-size:1rem; cursor:pointer; }
-    .hint { color:#8b8072; font-size:0.85rem; display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap; justify-content:center; }
-    .key-hint { display:flex; gap:0.3rem; flex-wrap:wrap; }
-    .key-badge { background:#e0d6c8; color:#3e3529; font-weight:700; padding:0.15rem 0.6rem; border-radius:0.4rem; font-size:0.9rem; box-shadow:0 1px 4px rgba(0,0,0,0.1); }
-    .key-badge.special-key { background:#d4b896; color:#3e2a10; box-shadow:0 1px 6px rgba(180,120,30,0.35); }
+    .cell:active {
+      box-shadow: inset 0 0 0 2px var(--accent);
+      filter: brightness(1.1);
+    }
+
+    /* 分数条 */
+    .info-panel {
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+      justify-content:center;
+      color: var(--muted);
+      font-weight:600;
+      font-size:0.95rem;
+      background: var(--panel-top);
+      border:1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 10px 16px;
+      max-width:100%;
+    }
+    .stat {
+      display:inline-block;
+      min-width:2.6em;
+      text-align:center;
+      padding:3px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight:700;
+      font-size:1.15rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 主按钮 */
+    .reset-btn {
+      font: inherit;
+      font-size:0.95rem;
+      font-weight:600;
+      line-height:1.15;
+      padding:10px 18px;
+      border:0;
+      border-radius: var(--radius-sm);
+      background: var(--accent-grad);
+      color:#fff;
+      cursor:pointer;
+      transition: opacity .18s ease, box-shadow .18s ease;
+      box-shadow: 0 3px 12px var(--glow);
+    }
+    .reset-btn:hover { opacity:.9; }
+    .reset-btn:active { opacity:.82; }
+
+    .hint {
+      color: var(--muted);
+      font-size:0.82rem;
+      display:flex;
+      gap:8px;
+      align-items:center;
+      flex-wrap:wrap;
+      justify-content:center;
+    }
+    .key-hint { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; }
+    .key-badge {
+      display:inline-block;
+      min-width:2em;
+      text-align:center;
+      background: var(--panel-top);
+      border:1px solid var(--line);
+      color: var(--fg);
+      font-weight:700;
+      padding:3px 9px;
+      border-radius:9px;
+      font-size:0.85rem;
+    }
+    .key-badge.special-key {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .sound-label { color: var(--muted); font-size:0.9rem; display:flex; align-items:center; }
+
+    /* 320px 及以下（折叠屏外屏这种）再收一档，保证 7K 也不出横向滚动 */
+    @media (max-width:320px) {
+      body { padding:6px; }
+      .game-container { padding:8px; }
+      .grid { padding:4px; column-gap:3px; row-gap:3px; }
+      .cell { width: clamp(1.75rem,10vw,3.6rem); }
+    }
   </style>
 </head>
 <body>
@@ -47,7 +264,7 @@
     <button class="pattern-btn" data-pattern="grand">大切</button>
   </div>
   <div class="sound-selector" id="soundSelector">
-    <span style="color:#6b6254; font-size:0.9rem;">🔊</span>
+    <span class="sound-label">🔊</span>
     <button class="sound-btn active" data-sound="random">随机大调</button>
     <button class="sound-btn" data-sound="fixed">固定音高</button>
     <button class="sound-btn" data-sound="mute">静音</button>
