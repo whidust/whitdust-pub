@@ -343,6 +343,8 @@ details.zishu[open] summary {
   opacity: 0.8;
 }
 .panel p { margin: 0 0 0.9rem; }
+/* 首页「这里有什么？」：主人 2026-12-02 要求更醒目（字体颜色） */
+#home h2 { color: var(--accent); font-size: 1.3rem; }
 
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -672,6 +674,23 @@ html[data-theme="dark"] .pool { display: grid; }
 .to-top:active { transform: translateY(0) scale(0.94); }
 .to-top:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .to-top svg { width: 1.15rem; height: 1.15rem; display: block; }
+
+/* ===== 三栏骨架（2026-12-02）=====
+   左右两栏默认宽度 0，视觉上完全看不出来；以后往里填内容时，
+   只改下面 grid-template-columns 的列宽，页面主体不用重排。
+   移动端（≤860px）：左右栏变成抽屉，默认收起，加 .open 才滑出。 */
+.page-layout { display: grid; grid-template-columns: 0 minmax(0, 1fr) 0; align-items: start; }
+.side-col { overflow: hidden; min-width: 0; }
+@media (max-width: 860px) {
+  .page-layout { display: block; }
+  .side-col {
+    position: fixed; top: 0; bottom: 0; width: 280px; max-width: 82vw;
+    background: var(--panel-top); border-right: 1px solid var(--line);
+    transform: translateX(-100%); transition: transform .22s ease; z-index: 60;
+  }
+  .side-col.side-right { right: 0; left: auto; border-right: 0; border-left: 1px solid var(--line); transform: translateX(100%); }
+  .side-col.open { transform: translateX(0); }
+}
 </style>
 </head>
 <body>
@@ -738,7 +757,7 @@ html[data-theme="dark"] .pool { display: grid; }
     </div>
     <!-- 文档区：只留系统化总结（原来的心理学、学习材料两个空页已并入） -->
     <div class="sub-nav-group" data-group="docs">
-      <a href="#docs-summary"  class="sub-nav-btn" data-target="docs-summary">系统化总结</a>
+      <a href="#docs-summary"  class="sub-nav-btn" data-target="docs-summary">哲学</a>
     </div>
     <!-- 个人区。顺序固定：自我介绍 → 碎碎念 → 联系方式。
          联系方式永远排最后（最右）；加新子项时插在它前面。 -->
@@ -750,6 +769,10 @@ html[data-theme="dark"] .pool { display: grid; }
   </nav>
 
   <main class="panel">
+    <!-- 三栏骨架：左右栏默认空、宽度 0；内容全在中间栏 -->
+    <div class="page-layout">
+      <aside class="side-col side-left" aria-hidden="true"></aside>
+      <div class="page-main">
 
     <!-- ============ 主页 ============ -->
     <section class="page" id="home">
@@ -757,8 +780,8 @@ html[data-theme="dark"] .pool { display: grid; }
 
       <h2>这里有什么？</h2>
       <ul class="item-list">
-        <li><a href="#tools">工具</a> <span class="meta">网页工具和提示词，拿走就能用</span></li>
-        <li><a href="#game">游戏</a> <span class="meta">小游戏，和一点经验</span></li>
+        <li><a href="#tools">工具</a> <span class="meta">非常的好用——白尘认为</span></li>
+        <li><a href="#game">游戏</a> <span class="meta">网页小游戏，和一点白尘对于游戏的看法</span></li>
         <li><a href="#docs">文档</a> <span class="meta">系统化的总结</span></li>
         <li><a href="#profile">个人</a> <span class="meta">我是谁？</span></li>
       </ul>
@@ -767,10 +790,10 @@ html[data-theme="dark"] .pool { display: grid; }
     <!-- ============ 工具区 / 网页工具 ============ -->
     <section class="page content-block" id="tools-web">
       <h1>网页工具</h1>
-      <p class="lead">打开就能用，数据不出浏览器</p>
+      <p class="lead">点开即用</p>
 
       <ul class="item-list">
-        <li><a href="files/cyberdiag.html" target="_blank" rel="noopener">赛博诊断（SDS / SAS / DARS / SCL-90）</a> <span class="meta">.html · 筛查，不是诊断</span></li>
+        <li><a href="files/cyberdiag.html" target="_blank" rel="noopener">赛博诊断·心理量表（SDS / SAS / DARS / SCL-90）</a> <span class="meta">.html · 筛查，不是诊断</span></li>
         <li><a href="files/linebreak.html" target="_blank" rel="noopener">代码换行处理工具（压缩 / 展开）</a> <span class="meta">.html</span></li>
         <li><a href="files/mapping.html" target="_blank" rel="noopener">映射表</a> <span class="meta">.html</span></li>
         <li><a href="files/replacer.html" target="_blank" rel="noopener">替换器</a> <span class="meta">.html</span></li>
@@ -780,7 +803,7 @@ html[data-theme="dark"] .pool { display: grid; }
     <!-- ============ 工具区 / 提示词 ============ -->
     <section class="page content-block" id="tools-prompts">
       <h1>提示词</h1>
-      <p class="lead">拿走还能用：复制到任何能对话的 AI 里</p>
+      <p class="lead">白尘严选</p>
 
       <ul class="item-list">
         <li><a href="files/cyberdiag.html" target="_blank" rel="noopener">赛博诊断 · 网页版</a> <span class="meta">答题版；提示词原件还没放上来</span></li>
@@ -806,7 +829,7 @@ html[data-theme="dark"] .pool { display: grid; }
     <!-- ============ 文档区 / 系统化总结（原「哲学内容」改名；心理学、学习材料两个空页已并入） ============ -->
     <section class="page content-block" id="docs-summary">
       <h1>系统化总结</h1>
-      <p class="lead">读完就完，适合从头看一遍的东西</p>
+      <p class="lead">哲学与狗不得入内</p>
 
       <ul class="item-list">
         <li><a href="files/summary-v6.html" target="_blank" rel="noopener">系统化总结 v6</a> <span class="meta">在网页里读，左边有目录</span></li>
@@ -1061,6 +1084,9 @@ html[data-theme="dark"] .pool { display: grid; }
     })();
     </script>
 
+      </div>
+      <aside class="side-col side-right" aria-hidden="true"></aside>
+    </div>
   </main>
 
   <button type="button" class="to-top" id="to-top" aria-label="回到顶部" title="回到顶部">

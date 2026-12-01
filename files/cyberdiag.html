@@ -42,6 +42,7 @@
     padding:26px 24px; box-shadow:var(--shadow-soft); margin-bottom:20px;
   }
   .panel h2{margin:0 0 .5em; font-size:1.15rem}
+  #view-intro h2{text-align:center; font-size:1.32rem; margin-bottom:20px}
   .panel p{margin:.4em 0}
   .qtext .en { display:block; margin-top:8px; font-size:.85rem; color:var(--muted); font-style:italic; }
   .muted{color:var(--muted); font-size:.9rem}
@@ -93,11 +94,10 @@
   .grid-label{font-size:.68rem; color:var(--muted); margin-bottom:4px; letter-spacing:.04em}
   .grid-row{display:grid; grid-template-columns:repeat(5,1fr); gap:6px}
   /* DARS 维度例子：答题页上方常驻 */
-  .scenario{border:1px solid var(--line-strong); border-radius:var(--radius-sm); background:var(--accent-soft); padding:10px 12px; margin-bottom:16px}
-  .scenario .slabel{font-size:.8rem; color:var(--muted); margin-bottom:6px}
-  .scenario .slabel b{color:var(--fg)}
-  .scenario input{width:100%; padding:8px 10px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel-top); color:var(--fg); font:inherit}
-  .scenario .shint{font-size:.75rem; color:var(--muted); margin-top:6px}
+  .scenario{border:1px solid var(--line-strong); border-radius:var(--radius-sm); background:var(--accent-soft); padding:14px 16px; margin-bottom:18px}
+  .scenario .slabel{font-size:1.2rem; font-weight:700; color:var(--fg); line-height:1.5; margin-bottom:10px}
+  .scenario input{width:100%; padding:10px 12px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel-top); color:var(--fg); font:inherit; font-size:.96rem}
+  .scenario .shint{font-size:.95rem; color:var(--muted); line-height:1.6; margin-top:8px}
   /* 轻提示（未填例子就点选项时） */
   .toast{position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(8px); background:var(--fg); color:var(--panel-top); padding:9px 18px; border-radius:99px; font-size:.86rem; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:100}
   .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
@@ -109,7 +109,7 @@
   .side-col { overflow: hidden; min-width: 0; }
   .side-inner { padding: 14px 10px; }
   /* 答题态：左右栏展开 */
-  .page-layout.quiz-mode { grid-template-columns: 170px minmax(0, 1fr) 150px; }
+  .page-layout.quiz-mode { grid-template-columns: 170px minmax(0, 1fr) 200px; column-gap: 28px; }
   /* 点阵：5 列，方块填满 = 已答 */
   .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
   .cell {
@@ -140,9 +140,9 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="kicker">筛查 · 不是诊断</div>
+    <div class="kicker">免责声明：量表结果仅供参考，不构成临床诊断</div>
     <h1>赛博诊断</h1>
-    <p class="lead">四份自评量表，逐题作答，计分和结论在本机完成，不上传任何数据。</p>
+    <p class="lead">放心用，计分和结论只在本机完成，不上传任何数据。</p>
   </header>
 
   <!-- 三栏骨架：左右栏默认空、宽度 0；答题时左右栏展开（左=退出，右=点阵） -->
@@ -156,11 +156,11 @@
 
   <!-- 说明 -->
   <section id="view-intro" class="panel">
-    <h2>开始之前</h2>
-    <p>这套工具是<strong>筛查</strong>，不是诊断。量表反映的是最近一周的主观感受，不能替代医生或心理师的面谈。</p>
-    <p>有 147 道题，一次做不完没关系——进度存在你自己的浏览器里，关掉网页再回来能接着答。</p>
+    <h2>使用须知</h2>
+    <p>这些量表反映的是最近一周的主观感受情况，不能替代医生或心理师的面谈。</p>
+    <p>一次做不完没关系——进度存在你自己的浏览器里，关掉网页再回来能接着答。</p>
     <div class="note">
-      什么情况该去：情绪或身体不适<strong>连续两周以上</strong>、影响吃饭睡觉上学上班、或者让你有伤害自己的想法。到这一步就别自己扛，去精神科或心理科做正式评估。
+      如果你的情绪或身体不适<strong>连续两周以上</strong>、并且已经<strong>影响吃饭睡觉上学上班</strong>、或者<strong>让你有伤害自己的想法</strong>。白尘建议：<strong>尽快寻找专业心理咨询师或精神科的帮助</strong>
     </div>
     <p class="muted">
       量表来源（论文级）：SDS 为 Zung 1965（<a href="https://pubmed.ncbi.nlm.nih.gov/14221692/" target="_blank" rel="noopener">PubMed</a>）；SAS 为 Zung 1971；SCL-90 为 Derogatis 1973，中文版王征宇 1984；DARS 为 Rizvi 2015，中文版信效度见 <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12012943/" target="_blank" rel="noopener">BMC Psychology 2025</a>（北大六院团队）。每份量表结果页底部有完整引用。
@@ -232,12 +232,13 @@
 
 const STORE_KEY = 'cyberdiag.v1';
 
-/* DARS 四维度引导语（主人回忆的北大六院版本原文，2026-12-02） */
+/* DARS 四维度引导语（主人回忆的北大六院版本原文，2026-12-02）
+   q = 上方大字指导语（不带维度名、不带括号例子）；eg = 输入框占位示例 */
 const DARS_PROMPTS = {
-  A: '请你写出二至四种自己喜爱的消遣方式或者业余爱好（如观影、绘画等）',
-  B: '请你写出二至四种自己喜爱的食物或饮品（如火锅、奶茶等）',
-  C: '请你写出二至四种自己喜爱或享受的社交活动（如结伴逛街、多人游戏等）',
-  D: '请你写出二至四种自己喜爱或享受的感官体验（如听音乐、欣赏风景等）'
+  A: { q: '请你写出二至四种自己喜爱的消遣方式或者业余爱好', eg: '例如：观影、绘画' },
+  B: { q: '请你写出二至四种自己喜爱的食物或饮品', eg: '例如：火锅、奶茶' },
+  C: { q: '请你写出二至四种自己喜爱或享受的社交活动', eg: '例如：结伴逛街、多人游戏' },
+  D: { q: '请你写出二至四种自己喜爱或享受的感官体验', eg: '例如：听音乐、欣赏风景' }
 };
 
 /* ---------- 量表定义 ----------
@@ -600,10 +601,11 @@ function renderQuestion() {
   // DARS：当前维度的例子输入常驻在题干上方，答案随维度切换
   const scen = document.getElementById('scenario');
   if (cur.id === 'dars' && item && item.f) {
-    const dd = s.dims.find(d => d.k === item.f);
-    document.getElementById('scenario-label').innerHTML = '<b>' + dd.name + '</b> · ' + DARS_PROMPTS[item.f];
-    document.getElementById('scenario-input').value =
-      (state.scenarios && state.scenarios.dars && state.scenarios.dars[item.f]) || '';
+    const dp = DARS_PROMPTS[item.f];
+    document.getElementById('scenario-label').textContent = dp.q;
+    const inp = document.getElementById('scenario-input');
+    inp.placeholder = dp.eg;
+    inp.value = (state.scenarios && state.scenarios.dars && state.scenarios.dars[item.f]) || '';
     scen.classList.remove('hidden');
   } else {
     scen.classList.add('hidden');
