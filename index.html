@@ -713,34 +713,38 @@ html[data-theme="dark"] .pool { display: grid; }
     <nav class="site-nav main-nav-bar">
     <a href="#home" class="back">主页</a>
     <div class="main-nav">
-      <a href="#code"    class="main-nav-btn" data-group="code">代码区</a>
+      <a href="#tools"   class="main-nav-btn" data-group="tools">工具区</a>
       <a href="#game"    class="main-nav-btn" data-group="game">游戏区</a>
       <a href="#docs"    class="main-nav-btn" data-group="docs">文档区</a>
       <a href="#profile" class="main-nav-btn" data-group="profile">个人区</a>
     </div>
   </nav>
 
-  <!-- ===== 子定向栏：跟着上面选中的大区变，同一时间只显示一组 ===== -->
+  <!-- ===== 子定向栏：跟着上面选中的大区变，同一时间只显示一组 =====
+       2026-12-01 重构：分类从「按类型」改成「按功能」——判断标准是
+       「第一次来的人想干什么」，不是「作者怎么整理」。
+       规则：section 的 id 前缀 = 大区（tools- / game- / docs- / profile-），
+       show() 用 id 前缀判断这一页归哪个区，所以以后加页时 id 前缀要跟区走。 -->
   <nav class="sub-nav">
-    <div class="sub-nav-group" data-group="code">
-      <a href="#code-tools" class="sub-nav-btn" data-target="code-tools">工具</a>
-      <a href="#code-games" class="sub-nav-btn" data-target="code-games">小游戏</a>
+    <!-- 工具区：网页工具（打开就能用） + 提示词（拿走还能用） -->
+    <div class="sub-nav-group" data-group="tools">
+      <a href="#tools-web"     class="sub-nav-btn" data-target="tools-web">网页工具</a>
+      <a href="#tools-prompts" class="sub-nav-btn" data-target="tools-prompts">提示词</a>
     </div>
+    <!-- 游戏区：小游戏（网页能玩） + 经验（经验分享） -->
     <div class="sub-nav-group" data-group="game">
-      <a href="#game-skylines" class="sub-nav-btn" data-target="game-skylines">天际线</a>
+      <a href="#game-mini"     class="sub-nav-btn" data-target="game-mini">小游戏</a>
+      <a href="#game-skylines" class="sub-nav-btn" data-target="game-skylines">经验</a>
     </div>
-    <!-- 文档区。顺序固定：哲学 → 心理学 → 学习材料 → 碎碎念。
-         学习材料永远倒数第二，碎碎念永远最后（最右）；加新子项时插在「学习材料」前面。 -->
+    <!-- 文档区：只留系统化总结（原来的心理学、学习材料两个空页已并入） -->
     <div class="sub-nav-group" data-group="docs">
-      <a href="#docs-philosophy"  class="sub-nav-btn" data-target="docs-philosophy">哲学内容</a>
-      <a href="#docs-psychology"  class="sub-nav-btn" data-target="docs-psychology">心理学内容</a>
-      <a href="#docs-literature"  class="sub-nav-btn" data-target="docs-literature">学习材料</a>
-      <a href="#docs-notes"       class="sub-nav-btn" data-target="docs-notes">碎碎念</a>
+      <a href="#docs-summary"  class="sub-nav-btn" data-target="docs-summary">系统化总结</a>
     </div>
-    <!-- 个人区。顺序固定：自我介绍 → 联系方式。
-         联系方式永远排在最后一个（最右），加新子项时插在它前面。 -->
+    <!-- 个人区。顺序固定：自我介绍 → 碎碎念 → 联系方式。
+         联系方式永远排最后（最右）；加新子项时插在它前面。 -->
     <div class="sub-nav-group" data-group="profile">
       <a href="#profile-intro"   class="sub-nav-btn" data-target="profile-intro">自我介绍</a>
+      <a href="#profile-notes"   class="sub-nav-btn" data-target="profile-notes">碎碎念</a>
       <a href="#profile-contact" class="sub-nav-btn" data-target="profile-contact">联系方式</a>
     </div>
   </nav>
@@ -753,27 +757,38 @@ html[data-theme="dark"] .pool { display: grid; }
 
       <h2>这里有什么？</h2>
       <ul class="item-list">
-        <li><a href="#code-tools">工具</a> <span class="meta">实用的妙妙小工具</span></li>
-        <li><a href="#code-games">小游戏</a> <span class="meta">孩子不懂事写着玩的</span></li>
-        <li><a href="#docs">文档</a> <span class="meta">一些说明，看法之类的东西...也许吧</span></li>
+        <li><a href="#tools">工具</a> <span class="meta">网页工具和提示词，拿走就能用</span></li>
+        <li><a href="#game">游戏</a> <span class="meta">小游戏，和一点经验</span></li>
+        <li><a href="#docs">文档</a> <span class="meta">系统化的总结</span></li>
         <li><a href="#profile">个人</a> <span class="meta">我是谁？</span></li>
       </ul>
     </section>
 
-    <!-- ============ 内容块 · 代码区 / 工具 ============ -->
-    <section class="page content-block" id="code-tools">
-      <h1>工具</h1>
-      <p class="lead">好用吗？我也不知道</p>
+    <!-- ============ 工具区 / 网页工具 ============ -->
+    <section class="page content-block" id="tools-web">
+      <h1>网页工具</h1>
+      <p class="lead">打开就能用，数据不出浏览器</p>
 
       <ul class="item-list">
+        <li><a href="files/cyberdiag.html" target="_blank" rel="noopener">赛博诊断（SDS / SAS / DARS / SCL-90）</a> <span class="meta">.html · 筛查，不是诊断</span></li>
         <li><a href="files/linebreak.html" target="_blank" rel="noopener">代码换行处理工具（压缩 / 展开）</a> <span class="meta">.html</span></li>
         <li><a href="files/mapping.html" target="_blank" rel="noopener">映射表</a> <span class="meta">.html</span></li>
         <li><a href="files/replacer.html" target="_blank" rel="noopener">替换器</a> <span class="meta">.html</span></li>
       </ul>
     </section>
 
-    <!-- ============ 内容块 · 代码区 / 小游戏 ============ -->
-    <section class="page content-block" id="code-games">
+    <!-- ============ 工具区 / 提示词 ============ -->
+    <section class="page content-block" id="tools-prompts">
+      <h1>提示词</h1>
+      <p class="lead">拿走还能用：复制到任何能对话的 AI 里</p>
+
+      <ul class="item-list">
+        <li><a href="files/cyberdiag.html" target="_blank" rel="noopener">赛博诊断 · 网页版</a> <span class="meta">答题版；提示词原件还没放上来</span></li>
+      </ul>
+    </section>
+
+    <!-- ============ 游戏区 / 小游戏（2026-12-01 从工具区挪到游戏区） ============ -->
+    <section class="page content-block" id="game-mini">
       <h1>小游戏</h1>
       <p class="lead">应该比较好玩吧，应该</p>
 
@@ -782,50 +797,24 @@ html[data-theme="dark"] .pool { display: grid; }
       </ul>
     </section>
 
-    <!-- ============ 内容块 · 游戏区 / 天际线（占位） ============ -->
+    <!-- ============ 游戏区 / 经验（原「天际线」；id 沿用 game-skylines） ============ -->
     <section class="page content-block" id="game-skylines">
-      <h1>天际线</h1>
-      <p class="lead">待写</p>
+      <h1>经验</h1>
+      <p class="lead">游戏经验分享，比如城市天际线。待写</p>
     </section>
 
-    <!-- ============ 内容块 · 文档区 / 哲学内容 ============ -->
-    <section class="page content-block" id="docs-philosophy">
-      <h1>哲学内容</h1>
-      <p class="lead">哲学与狗不得入内！</p>
+    <!-- ============ 文档区 / 系统化总结（原「哲学内容」改名；心理学、学习材料两个空页已并入） ============ -->
+    <section class="page content-block" id="docs-summary">
+      <h1>系统化总结</h1>
+      <p class="lead">读完就完，适合从头看一遍的东西</p>
 
       <ul class="item-list">
         <li><a href="files/summary-v6.html" target="_blank" rel="noopener">系统化总结 v6</a> <span class="meta">在网页里读，左边有目录</span></li>
       </ul>
     </section>
 
-    <!-- ============ 内容块 · 文档区 / 心理学内容（占位） ============ -->
-    <section class="page content-block" id="docs-psychology">
-      <h1>心理学内容</h1>
-      <p class="lead">心理学，很神奇吧</p>
-
-      <ul class="item-list">
-        <!-- 文章条目格式（照抄这一行改）：
-             <li><a href="files/posts/文件名.html" target="_blank" rel="noopener">标题</a> <span class="meta">2026-11-23</span></li>
-        -->
-      </ul>
-      <p class="post-empty">还没有文章。</p>
-    </section>
-
-    <!-- ============ 内容块 · 文档区 / 学习材料（锚点沿用 literature，别改） ============ -->
-    <section class="page content-block" id="docs-literature">
-      <h1>学习材料</h1>
-      <p class="lead">唯一正经的东西</p>
-
-      <ul class="item-list">
-        <!-- 文章条目格式（照抄这一行改）：
-             <li><a href="files/posts/文件名.html" target="_blank" rel="noopener">标题</a> <span class="meta">2026-11-23</span></li>
-        -->
-      </ul>
-      <p class="post-empty">还没有文章。</p>
-    </section>
-
-    <!-- ============ 内容块 · 文档区 / 碎碎念（占位） ============ -->
-    <section class="page content-block" id="docs-notes">
+    <!-- ============ 个人区 / 碎碎念（2026-12-01 从文档区挪来） ============ -->
+    <section class="page content-block" id="profile-notes">
       <h1>碎碎念</h1>
       <p class="lead">真的是碎碎念...</p>
 
@@ -1086,23 +1075,25 @@ html[data-theme="dark"] .pool { display: grid; }
   // 两级导航：地址里的 #锚点 决定显示哪一块内容，两级按钮跟着点亮。
   //   #home              主页（不属于任何大区）
   //   #code / #game / #docs / #profile   进该大区第一个子项
-  //   #code-tools 这种   精确到子项
+  //   #tools-web 这种   精确到子项
   // 锚点写错了就回主页。
 
   // 所有内容块，顺序不重要，只是个白名单
+  // 页面白名单：只认这里列出的 id，其余一律回首页。
+  // 顺序 = 子导航呈现顺序；id 前缀必须对应大区（tools- / game- / docs- / profile-）。
   var pages = [
     'home',
-    'code-tools', 'code-games',
-    'game-skylines',
-    'docs-philosophy', 'docs-psychology', 'docs-literature', 'docs-notes',
-    'profile-contact', 'profile-intro'
+    'tools-web', 'tools-prompts',
+    'game-mini', 'game-skylines',
+    'docs-summary',
+    'profile-intro', 'profile-notes', 'profile-contact'
   ];
 
   // 只写了主区名时落到哪（一律落该区第一个子项）
   var GROUP_DEFAULT = {
-    code: 'code-tools',
-    game: 'game-skylines',
-    docs: 'docs-philosophy',
+    tools: 'tools-web',
+    game: 'game-mini',
+    docs: 'docs-summary',
     profile: 'profile-intro'
   };
 
