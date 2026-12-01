@@ -86,6 +86,22 @@
   .hidden{display:none !important}
   .tag{display:inline-block; font-size:.78rem; color:var(--muted); border:1px solid var(--line); border-radius:99px; padding:2px 10px; margin-right:6px}
 
+  /* 点阵按维度分组（DARS） */
+  .grid.grouped{display:block}
+  .grid-group{margin-bottom:10px}
+  .grid-group:last-child{margin-bottom:0}
+  .grid-label{font-size:.68rem; color:var(--muted); margin-bottom:4px; letter-spacing:.04em}
+  .grid-row{display:grid; grid-template-columns:repeat(5,1fr); gap:6px}
+  /* DARS 维度例子：答题页上方常驻 */
+  .scenario{border:1px solid var(--line-strong); border-radius:var(--radius-sm); background:var(--accent-soft); padding:10px 12px; margin-bottom:16px}
+  .scenario .slabel{font-size:.8rem; color:var(--muted); margin-bottom:6px}
+  .scenario .slabel b{color:var(--fg)}
+  .scenario input{width:100%; padding:8px 10px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel-top); color:var(--fg); font:inherit}
+  .scenario .shint{font-size:.75rem; color:var(--muted); margin-top:6px}
+  /* 轻提示（未填例子就点选项时） */
+  .toast{position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(8px); background:var(--fg); color:var(--panel-top); padding:9px 18px; border-radius:99px; font-size:.86rem; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:100}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+
   /* ===== 三栏骨架（2026-12-02）=====
      左右栏默认宽度 0，视觉上看不出来；以后左边放量表列表、右边放答题点阵时，
      改 grid-template-columns 的列宽即可。移动端左右栏变抽屉。 */
@@ -171,6 +187,11 @@
       <button class="btn" id="btn-drawer-right">答题卡</button>
     </div>
     <div class="bar"><i id="qbar"></i></div>
+    <div class="scenario hidden" id="scenario">
+      <div class="slabel" id="scenario-label"></div>
+      <input type="text" id="scenario-input" placeholder="写 2–4 个例子，例如：观影、绘画">
+      <div class="shint">请列举你现实生活里熟悉或可能接触的例子；作答时请根据你通常的感受和倾向。</div>
+    </div>
     <div class="qhead" id="qhead">第 1 题 / 共 20 题</div>
     <p class="qtext" id="qtext">题干</p>
     <div class="opts" id="opts"></div>
@@ -199,6 +220,7 @@
     </aside>
   </div>
 </div>
+<div class="toast" id="toast"></div>
 
 <script>
 /* ============================================================
@@ -209,6 +231,14 @@
    ============================================================ */
 
 const STORE_KEY = 'cyberdiag.v1';
+
+/* DARS 四维度引导语（主人回忆的北大六院版本原文，2026-12-02） */
+const DARS_PROMPTS = {
+  A: '请你写出二至四种自己喜爱的消遣方式或者业余爱好（如观影、绘画等）',
+  B: '请你写出二至四种自己喜爱的食物或饮品（如火锅、奶茶等）',
+  C: '请你写出二至四种自己喜爱或享受的社交活动（如结伴逛街、多人游戏等）',
+  D: '请你写出二至四种自己喜爱或享受的感官体验（如听音乐、欣赏风景等）'
+};
 
 /* ---------- 量表定义 ----------
    items: [{ t: 题干, rev: 是否反向, f: 因子/维度 }]
@@ -293,10 +323,10 @@ const SCALES = {
     count: 17,
     options: [
       { v: 0, label: '完全不符合' },
-      { v: 1, label: '稍微符合' },
+      { v: 1, label: '有点符合' },
       { v: 2, label: '中等符合' },
       { v: 3, label: '比较符合' },
-      { v: 4, label: '非常符合' }
+      { v: 4, label: '完全符合' }
     ],
     reverse: [],
     dims: [
@@ -454,6 +484,13 @@ function load() {
   try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { return {}; }
 }
 function save(s) { localStorage.setItem(STORE_KEY, JSON.stringify(s)); }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._h);
+  toast._h = setTimeout(() => t.classList.remove('show'), 2200);
+}
 let state = load();
 
 /* ---------- 视图切换 ---------- */
@@ -467,16 +504,36 @@ function show(name) {
 /* ---------- 右侧点阵：5 列，填满=已答，点击跳题 ---------- */
 function renderGrid() {
   if (!cur.id) return;
+  const s = SCALES[cur.id];
   const ans = state.answers[cur.id];
   const g = document.getElementById('grid');
   g.innerHTML = '';
-  ans.forEach((v, i) => {
+  g.classList.toggle('grouped', !!(s.items && s.dims));
+  const makeCell = (idx) => {
     const d = document.createElement('button');
-    d.className = 'cell' + (v != null ? ' filled' : '') + (i === cur.idx ? ' cur' : '');
-    d.textContent = i + 1;
-    d.onclick = () => { cur.idx = i; renderQuestion(); };
-    g.appendChild(d);
-  });
+    d.className = 'cell' + (ans[idx] != null ? ' filled' : '') + (idx === cur.idx ? ' cur' : '');
+    d.textContent = idx + 1;
+    d.onclick = () => { cur.idx = idx; renderQuestion(); };
+    return d;
+  };
+  if (s.items && s.dims) {
+    // DARS：按四维度分组，组间留空、加维度小标题
+    s.dims.forEach(dim => {
+      const group = document.createElement('div');
+      group.className = 'grid-group';
+      const lab = document.createElement('div');
+      lab.className = 'grid-label';
+      lab.textContent = dim.name;
+      const row = document.createElement('div');
+      row.className = 'grid-row';
+      s.items.forEach((it, idx) => { if (it.f === dim.k) row.appendChild(makeCell(idx)); });
+      group.appendChild(lab);
+      group.appendChild(row);
+      g.appendChild(group);
+    });
+  } else {
+    ans.forEach((_, idx) => g.appendChild(makeCell(idx)));
+  }
 }
 
 /* ---------- 选量表 ---------- */
@@ -501,6 +558,7 @@ function renderCards() {
       e.stopPropagation();
       if (!confirm('清空「' + s.name + '」的进度？')) return;
       if (state.answers) delete state.answers[id];
+      if (id === 'dars' && state.scenarios) delete state.scenarios.dars;
       save(state);
       renderCards();
     };
@@ -515,6 +573,8 @@ function openQuiz(id) {
   const s = SCALES[id];
   if (!state.answers) state.answers = {};
   if (!state.answers[id]) state.answers[id] = new Array(s.count).fill(null);
+  if (!state.scenarios) state.scenarios = {};
+  if (id === 'dars' && !state.scenarios.dars) state.scenarios.dars = { A: '', B: '', C: '', D: '' };
   cur.id = id;
   cur.idx = state.answers[id].findIndex(v => v == null);
   if (cur.idx < 0) cur.idx = 0;
@@ -525,10 +585,30 @@ function renderQuestion() {
   const s = SCALES[cur.id];
   const ans = state.answers[cur.id];
   const i = cur.idx;
-  document.getElementById('qhead').textContent = '第 ' + (i + 1) + ' 题 / 共 ' + s.count + ' 题' + (s.name ? ' · ' + s.name : '');
   const item = s.items ? s.items[i] : null;
-  const dimName = item && item.f ? ' · ' + item.f : '';
+  let dimName = '';
+  if (item && item.f) {
+    if (cur.id === 'dars') {
+      const dd = s.dims.find(d => d.k === item.f);
+      dimName = dd ? ' · ' + dd.name : '';
+    } else {
+      dimName = ' · ' + item.f;
+    }
+  }
   document.getElementById('qhead').textContent = '第 ' + (i + 1) + ' 题 / 共 ' + s.count + ' 题' + (s.name ? ' · ' + s.name : '') + dimName;
+
+  // DARS：当前维度的例子输入常驻在题干上方，答案随维度切换
+  const scen = document.getElementById('scenario');
+  if (cur.id === 'dars' && item && item.f) {
+    const dd = s.dims.find(d => d.k === item.f);
+    document.getElementById('scenario-label').innerHTML = '<b>' + dd.name + '</b> · ' + DARS_PROMPTS[item.f];
+    document.getElementById('scenario-input').value =
+      (state.scenarios && state.scenarios.dars && state.scenarios.dars[item.f]) || '';
+    scen.classList.remove('hidden');
+  } else {
+    scen.classList.add('hidden');
+  }
+
   const qEl = document.getElementById('qtext');
   if (item && item.t) {
     qEl.innerHTML = item.t + (item.en ? '<span class="en">' + item.en + '</span>' : '');
@@ -542,6 +622,14 @@ function renderQuestion() {
     b.className = 'opt' + (ans[i] === o.v ? ' sel' : '');
     b.textContent = o.v + ' · ' + o.label;
     b.onclick = () => {
+      // DARS：当前维度没填例子 → 提示，不记答案
+      if (cur.id === 'dars' && item && item.f) {
+        const sv = (state.scenarios && state.scenarios.dars && state.scenarios.dars[item.f]) || '';
+        if (!sv.trim()) {
+          toast('请先填写「' + s.dims.find(d => d.k === item.f).name + '」的例子，再作答。');
+          return;
+        }
+      }
       const wasEmpty = ans[i] == null;
       ans[i] = o.v; save(state);
       // 未答过：自动进下一题；已答过（回看）：不跳，停在当前题
@@ -667,6 +755,15 @@ function showResult(id) {
 }
 
 /* ---------- 事件 ---------- */
+// DARS 维度例子：输入即存，切换题目/维度都不丢
+document.getElementById('scenario-input').addEventListener('input', (e) => {
+  if (cur.id !== 'dars' || !SCALES.dars.items[cur.idx]) return;
+  const d = SCALES.dars.items[cur.idx].f;
+  if (!state.scenarios) state.scenarios = {};
+  if (!state.scenarios.dars) state.scenarios.dars = { A: '', B: '', C: '', D: '' };
+  state.scenarios.dars[d] = e.target.value;
+  save(state);
+});
 document.getElementById('btn-start').onclick = () => { renderCards(); show('picker'); };
 document.getElementById('btn-exit').onclick = () => { renderCards(); show('picker'); };
 document.getElementById('btn-drawer-left').onclick = () => document.querySelector('.side-left').classList.toggle('open');
