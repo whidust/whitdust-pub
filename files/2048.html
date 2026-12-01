@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2048 · 白尘的小游戏</title>
+<style>
+  :root{
+    --bg-top:#eff6fe; --bg-bottom:#dbeaf8;
+    --panel:#fbfdff; --panel-top:#ffffff;
+    --line:#cfe0f2; --line-strong:#b9d3ea;
+    --fg:#22303f; --muted:#6f869c; --accent:#3f74a8;
+    --pad:#cddcea; --cell:#e4edf6;
+    --tile-2:#eee4da; --tile-4:#ede0c8;
+    --tile-text-dark:#776e65;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg-top:#0d1620; --bg-bottom:#16232f;
+      --panel:#17232f; --panel-top:#1e2d3c;
+      --line:#24384a; --line-strong:#2f4759;
+      --fg:#dce7f2; --muted:#8199ae; --accent:#6da8dc;
+      --pad:#23364a; --cell:#2a3e53;
+      --tile-2:#3a5068; --tile-4:#46607c;
+      --tile-text-dark:#e8f0f8;
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh;
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    color:var(--fg); background:linear-gradient(180deg,var(--bg-top),var(--bg-bottom)) fixed;
+    display:flex; justify-content:center;
+    padding:calc(18px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
+  }
+  .wrap{width:100%; max-width:26.5rem; display:flex; flex-direction:column; gap:14px}
+  a.back{color:var(--muted); text-decoration:none; font-size:.86rem}
+  a.back:hover{color:var(--accent)}
+  h1{margin:0; font-size:1.5rem}
+  .lead{margin:0; color:var(--muted); font-size:.92rem}
+  .bar{display:flex; align-items:stretch; gap:10px}
+  .score{flex:1; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:8px 12px; display:flex; flex-direction:column; gap:1px}
+  .score span{font-size:.72rem; color:var(--muted)}
+  .score b{font-size:1.15rem; font-variant-numeric:tabular-nums}
+  .btn{border:1px solid var(--line-strong); background:var(--panel-top); color:var(--fg); border-radius:12px; padding:0 16px; font-size:.9rem; cursor:pointer; min-height:46px}
+  .btn:hover{border-color:var(--accent); color:var(--accent)}
+  .btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+  .board{
+    position:relative; width:100%; aspect-ratio:1; display:grid;
+    grid-template-columns:repeat(4,1fr); gap:.55rem; padding:.55rem;
+    background:var(--pad); border-radius:16px; touch-action:none; user-select:none;
+  }
+  .tile{
+    border-radius:10px; display:flex; align-items:center; justify-content:center;
+    background:var(--cell); font-weight:700; font-size:clamp(1rem,7.2vw,2rem);
+    font-variant-numeric:tabular-nums; color:var(--fg);
+  }
+  .tile.pop{animation:pop .16s ease}
+  @keyframes pop{from{transform:scale(.55); opacity:.6} to{transform:scale(1); opacity:1}}
+  .tile.v2{background:var(--tile-2); color:var(--tile-text-dark)}
+  .tile.v4{background:var(--tile-4); color:var(--tile-text-dark)}
+  .tile.v8{background:#f2b179; color:#fff}
+  .tile.v16{background:#f59563; color:#fff}
+  .tile.v32{background:#f67c5f; color:#fff}
+  .tile.v64{background:#f65e3b; color:#fff}
+  .tile.v128{background:#edcf72; color:#fff}
+  .tile.v256{background:#edcc61; color:#fff}
+  .tile.v512{background:#edc850; color:#fff}
+  .tile.v1024{background:#edc53f; color:#fff}
+  .tile.v2048{background:#edc22e; color:#fff}
+  .tile.v1024,.tile.v2048{font-size:clamp(.85rem,4.6vw,1.35rem)}
+  .hint{margin:0; color:var(--muted); font-size:.8rem; text-align:center}
+  .overlay{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(10,18,28,.45); border-radius:16px; z-index:5}
+  .overlay[hidden]{display:none}
+  .ov-box{background:var(--panel-top); border:1px solid var(--line); border-radius:14px; padding:18px 20px; text-align:center; display:flex; flex-direction:column; gap:12px; min-width:60%}
+  .ov-box p{margin:0; font-size:1rem; line-height:1.5}
+  .ov-actions{display:flex; gap:8px; justify-content:center}
+  .ov-actions .btn{min-height:42px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../index.html#game-mini">← 回游戏区</a>
+  <header>
+    <h1>2048</h1>
+    <p class="lead">方向键 / 滑动。合并到 2048 就算赢。</p>
+  </header>
+
+  <div class="bar">
+    <div class="score"><span>分数</span><b id="score">0</b></div>
+    <div class="score"><span>最高</span><b id="best">0</b></div>
+    <button class="btn" id="restart" type="button">重开</button>
+  </div>
+
+  <div class="board" id="board">
+    <div class="overlay" id="overlay" hidden>
+      <div class="ov-box">
+        <p id="ov-text"></p>
+        <div class="ov-actions">
+          <button class="btn primary" id="ov-main" type="button">再来一局</button>
+          <button class="btn" id="ov-alt" type="button" hidden>继续玩</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="hint">电脑：方向键或 WASD　·　手机：在棋盘上滑动</p>
+</div>
+
+<script>
+(function(){
+  var N = 4;
+  var board, score, best, won;
+  var boardEl = document.getElementById('board');
+  var scoreEl = document.getElementById('score');
+  var bestEl = document.getElementById('best');
+  var overlay = document.getElementById('overlay');
+  var ovText = document.getElementById('ov-text');
+  var ovMain = document.getElementById('ov-main');
+  var ovAlt = document.getElementById('ov-alt');
+
+  try { best = parseInt(localStorage.getItem('whitdust-2048-best') || '0', 10) || 0; } catch (e) { best = 0; }
+  bestEl.textContent = best;
+
+  function empties(){
+    var list = [];
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (!board[r][c]) list.push([r, c]);
+    return list;
+  }
+
+  function addTile(){
+    var e = empties();
+    if (!e.length) return null;
+    var pick = e[Math.floor(Math.random() * e.length)];
+    board[pick[0]][pick[1]] = Math.random() < 0.9 ? 2 : 4;
+    return pick[0] + ',' + pick[1];
+  }
+
+  function start(){
+    board = [];
+    for (var r = 0; r < N; r++) { board.push([0, 0, 0, 0]); }
+    score = 0; won = false;
+    var cells = {};
+    var a = addTile(); if (a) cells[a] = 1;
+    var b = addTile(); if (b) cells[b] = 1;
+    hideOverlay();
+    render(cells);
+    paintScore();
+  }
+
+  function paintScore(){
+    scoreEl.textContent = score;
+    bestEl.textContent = best;
+  }
+
+  function render(popCells){
+    // 保留 overlay，其他格子重建
+    var nodes = boardEl.querySelectorAll('.tile');
+    for (var i = 0; i < nodes.length; i++) nodes[i].remove();
+    for (var r = 0; r < N; r++) {
+      for (var c = 0; c < N; c++) {
+        var v = board[r][c];
+        var d = document.createElement('div');
+        d.className = 'tile' + (v ? ' v' + v : '') + (popCells && popCells[r + ',' + c] ? ' pop' : '');
+        if (v) d.textContent = v;
+        boardEl.appendChild(d);
+      }
+    }
+  }
+
+  function slide(vals){
+    var nums = vals.filter(Boolean);
+    var out = [], gained = 0, merged = {};
+    for (var i = 0; i < nums.length; i++) {
+      if (i < nums.length - 1 && nums[i] === nums[i + 1]) {
+        out.push(nums[i] * 2);
+        gained += nums[i] * 2;
+        merged[out.length - 1] = 1;
+        i++;
+      } else {
+        out.push(nums[i]);
+      }
+    }
+    while (out.length < N) out.push(0);
+    return { line: out, gained: gained, merged: merged };
+  }
+
+  function coords(dir, k, j){
+    // 第 k 条线第 j 格 的坐标（从移动方向起点算）
+    if (dir === 'left') return [k, j];
+    if (dir === 'right') return [k, N - 1 - j];
+    if (dir === 'up') return [j, k];
+    return [N - 1 - j, k]; // down
+  }
+
+  function canMove(){
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+      if (!board[r][c]) return true;
+      if (c < N - 1 && board[r][c] === board[r][c + 1]) return true;
+      if (r < N - 1 && board[r][c] === board[r + 1][c]) return true;
+    }
+    return false;
+  }
+
+  function move(dir){
+    if (!overlay.hidden) return; // 弹层开着时先处理弹层（继续 / 重开）
+    var before = JSON.stringify(board);
+    var gained = 0, pops = {};
+    for (var k = 0; k < N; k++) {
+      var vals = [];
+      for (var j = 0; j < N; j++) { var xy = coords(dir, k, j); vals.push(board[xy[0]][xy[1]]); }
+      var res = slide(vals);
+      gained += res.gained;
+      for (var m = 0; m < N; m++) {
+        var pos = coords(dir, k, m);
+        board[pos[0]][pos[1]] = res.line[m];
+      }
+      for (var mk in res.merged) {
+        var mp = coords(dir, k, parseInt(mk, 10));
+        pops[mp[0] + ',' + mp[1]] = 1;
+      }
+    }
+    if (before === JSON.stringify(board)) return;
+    score += gained;
+    if (score > best) { best = score; try { localStorage.setItem('whitdust-2048-best', best); } catch (e) {} }
+    var np = addTile(); if (np) pops[np] = 1;
+    paintScore();
+    render(pops);
+    checkWin();
+    if (!canMove()) showOverlay('没有可移动的格子了。', false);
+  }
+
+  function has2048(){
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (board[r][c] === 2048) return true;
+    return false;
+  }
+
+  function checkWin(){
+    if (!won && has2048()) { won = true; showOverlay('2048 到手！', true); }
+  }
+
+  function showOverlay(text, canContinue){
+    ovText.textContent = text;
+    ovMain.textContent = '再来一局';
+    ovAlt.hidden = !canContinue;
+    overlay.hidden = false;
+  }
+  function hideOverlay(){ overlay.hidden = true; }
+
+  ovMain.onclick = function(){ start(); };
+  ovAlt.onclick = function(){ hideOverlay(); };
+  document.getElementById('restart').onclick = function(){ start(); };
+
+  document.addEventListener('keydown', function(e){
+    var k = e.key;
+    var dir = null;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') dir = 'left';
+    else if (k === 'ArrowRight' || k === 'd' || k === 'D') dir = 'right';
+    else if (k === 'ArrowUp' || k === 'w' || k === 'W') dir = 'up';
+    else if (k === 'ArrowDown' || k === 's' || k === 'S') dir = 'down';
+    if (!dir) return;
+    e.preventDefault();
+    move(dir);
+  });
+
+  var sx = 0, sy = 0, swiping = false;
+  boardEl.addEventListener('touchstart', function(e){
+    if (e.touches.length !== 1) return;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; swiping = true;
+  }, { passive: true });
+  boardEl.addEventListener('touchmove', function(e){
+    if (swiping) e.preventDefault();
+  }, { passive: false });
+  boardEl.addEventListener('touchend', function(e){
+    if (!swiping) return;
+    swiping = false;
+    var t = e.changedTouches[0];
+    var dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+    move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+  }, { passive: true });
+
+  start();
+})();
+</script>
+</body>
+</html>
