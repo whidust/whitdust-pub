@@ -46,16 +46,19 @@
   .btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
   .board{
     position:relative; width:100%; aspect-ratio:1; display:grid;
-    grid-template-columns:repeat(4,1fr); gap:.55rem; padding:.55rem;
+    grid-template-columns:repeat(4,1fr); grid-template-rows:repeat(4,1fr); gap:.55rem; padding:.55rem;
     background:var(--pad); border-radius:16px; touch-action:none; user-select:none;
   }
   .tile{
-    border-radius:10px; display:flex; align-items:center; justify-content:center;
+    min-width:0; min-height:0; border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
     background:var(--cell); font-weight:700; font-size:clamp(1rem,7.2vw,2rem);
     font-variant-numeric:tabular-nums; color:var(--fg);
   }
-  .tile.pop{animation:pop .16s ease}
-  @keyframes pop{from{transform:scale(.55); opacity:.6} to{transform:scale(1); opacity:1}}
+  .tile.new{animation:newpop .18s ease}
+  .tile.pop{animation:mergepop .16s ease}
+  @keyframes newpop{from{transform:scale(.55);opacity:.4} to{transform:scale(1);opacity:1}}
+  @keyframes mergepop{from{transform:scale(1.12)} to{transform:scale(1)}}
   .tile.v2{background:var(--tile-2); color:var(--tile-text-dark)}
   .tile.v4{background:var(--tile-4); color:var(--tile-text-dark)}
   .tile.v8{background:#f2b179; color:#fff}
@@ -109,7 +112,8 @@
 <script>
 (function(){
   var N = 4;
-  var board, score, best, won;
+  var MOVE_MS = 110;   // 滑动动画时长；想更短改这里（10ms 只有一帧，基本看不出移动）
+  var board, score, best, won, nextId = 1;
   var boardEl = document.getElementById('board');
   var scoreEl = document.getElementById('score');
   var bestEl = document.getElementById('best');
@@ -131,19 +135,18 @@
     var e = empties();
     if (!e.length) return null;
     var pick = e[Math.floor(Math.random() * e.length)];
-    board[pick[0]][pick[1]] = Math.random() < 0.9 ? 2 : 4;
-    return pick[0] + ',' + pick[1];
+    var t = { id: nextId++, r: pick[0], c: pick[1], v: Math.random() < 0.9 ? 2 : 4 };
+    board[pick[0]][pick[1]] = t;
+    return t;
   }
 
   function start(){
     board = [];
-    for (var r = 0; r < N; r++) { board.push([0, 0, 0, 0]); }
+    for (var r = 0; r < N; r++) board.push([null, null, null, null]);
     score = 0; won = false;
-    var cells = {};
-    var a = addTile(); if (a) cells[a] = 1;
-    var b = addTile(); if (b) cells[b] = 1;
+    addTile(); addTile();
     hideOverlay();
-    render(cells);
+    render(new Set());
     paintScore();
   }
 
@@ -152,40 +155,7 @@
     bestEl.textContent = best;
   }
 
-  function render(popCells){
-    // 保留 overlay，其他格子重建
-    var nodes = boardEl.querySelectorAll('.tile');
-    for (var i = 0; i < nodes.length; i++) nodes[i].remove();
-    for (var r = 0; r < N; r++) {
-      for (var c = 0; c < N; c++) {
-        var v = board[r][c];
-        var d = document.createElement('div');
-        d.className = 'tile' + (v ? ' v' + v : '') + (popCells && popCells[r + ',' + c] ? ' pop' : '');
-        if (v) d.textContent = v;
-        boardEl.appendChild(d);
-      }
-    }
-  }
-
-  function slide(vals){
-    var nums = vals.filter(Boolean);
-    var out = [], gained = 0, merged = {};
-    for (var i = 0; i < nums.length; i++) {
-      if (i < nums.length - 1 && nums[i] === nums[i + 1]) {
-        out.push(nums[i] * 2);
-        gained += nums[i] * 2;
-        merged[out.length - 1] = 1;
-        i++;
-      } else {
-        out.push(nums[i]);
-      }
-    }
-    while (out.length < N) out.push(0);
-    return { line: out, gained: gained, merged: merged };
-  }
-
   function coords(dir, k, j){
-    // 第 k 条线第 j 格 的坐标（从移动方向起点算）
     if (dir === 'left') return [k, j];
     if (dir === 'right') return [k, N - 1 - j];
     if (dir === 'up') return [j, k];
@@ -195,43 +165,134 @@
   function canMove(){
     for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
       if (!board[r][c]) return true;
-      if (c < N - 1 && board[r][c] === board[r][c + 1]) return true;
-      if (r < N - 1 && board[r][c] === board[r + 1][c]) return true;
+      if (c < N - 1 && board[r][c].v === board[r][c + 1].v) return true;
+      if (r < N - 1 && board[r][c].v === board[r + 1][c].v) return true;
     }
     return false;
-  }
-
-  function move(dir){
-    if (!overlay.hidden) return; // 弹层开着时先处理弹层（继续 / 重开）
-    var before = JSON.stringify(board);
-    var gained = 0, pops = {};
-    for (var k = 0; k < N; k++) {
-      var vals = [];
-      for (var j = 0; j < N; j++) { var xy = coords(dir, k, j); vals.push(board[xy[0]][xy[1]]); }
-      var res = slide(vals);
-      gained += res.gained;
-      for (var m = 0; m < N; m++) {
-        var pos = coords(dir, k, m);
-        board[pos[0]][pos[1]] = res.line[m];
-      }
-      for (var mk in res.merged) {
-        var mp = coords(dir, k, parseInt(mk, 10));
-        pops[mp[0] + ',' + mp[1]] = 1;
-      }
-    }
-    if (before === JSON.stringify(board)) return;
-    score += gained;
-    if (score > best) { best = score; try { localStorage.setItem('whitdust-2048-best', best); } catch (e) {} }
-    var np = addTile(); if (np) pops[np] = 1;
-    paintScore();
-    render(pops);
-    checkWin();
-    if (!canMove()) showOverlay('没有可移动的格子了。', false);
   }
 
   function has2048(){
-    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (board[r][c] === 2048) return true;
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (board[r][c] && board[r][c].v === 2048) return true;
     return false;
+  }
+
+  /* 渲染 + FLIP 滑动动画：
+     先把旧位置记下来，重建格子，再把格子用 transform 放回旧位置，
+     下一帧过渡到新位置——所以能看见格子滑过去。 */
+  function render(newIds){
+    var old = new Map();
+    var olds = boardEl.querySelectorAll('.tile[data-id]');
+    for (var i = 0; i < olds.length; i++) {
+      old.set(olds[i].getAttribute('data-id'), olds[i].getBoundingClientRect());
+    }
+
+    var nodes = boardEl.querySelectorAll('.tile');
+    for (var i = 0; i < nodes.length; i++) nodes[i].remove();
+
+    var merged = [];
+    for (var r = 0; r < N; r++) {
+      for (var c = 0; c < N; c++) {
+        var t = board[r][c];
+        var d = document.createElement('div');
+        d.className = 'tile';
+        if (t) {
+          var id = String(t.id);
+          d.setAttribute('data-id', id);
+          d.className += ' v' + t.v;
+          // 合并的格子先显示旧数字，动画结束后再变成新数字
+          if (t._from !== undefined) {
+            d.textContent = t._from;
+            merged.push({ el: d, tile: t });
+          } else {
+            d.textContent = t.v;
+          }
+          if (newIds && newIds.has(t.id)) d.classList.add('new');
+        }
+        boardEl.appendChild(d);
+      }
+    }
+
+    // FLIP：老格子滑到新格子
+    var els = boardEl.querySelectorAll('.tile[data-id]');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      var o = old.get(el.getAttribute('data-id'));
+      if (!o) continue;
+      var n = el.getBoundingClientRect();
+      var dx = o.left - n.left, dy = o.top - n.top;
+      if (!dx && !dy) continue;
+      el.style.transition = 'none';
+      el.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+      void el.offsetWidth; // 强制重排，让起点生效
+      el.style.transition = 'transform ' + MOVE_MS + 'ms ease';
+      el.style.transform = '';
+      el.addEventListener('transitionend', function (ev) {
+        if (ev.propertyName !== 'transform') return;
+        this.style.transition = '';
+        this.style.transform = '';
+      }, { once: true });
+    }
+
+    // 合并数字在滑动结束后翻倍
+    merged.forEach(function (m) {
+      setTimeout(function () {
+        m.el.textContent = m.tile.v;
+        m.el.classList.remove('pop');
+        void m.el.offsetWidth;
+        m.el.classList.add('pop');
+      }, MOVE_MS);
+      delete m.tile._from;
+    });
+  }
+
+  function move(dir){
+    if (!overlay.hidden) return;
+    var placements = [], drops = [], gained = 0, changed = false;
+
+    for (var k = 0; k < N; k++) {
+      var tiles = [];
+      for (var j = 0; j < N; j++) {
+        var xy = coords(dir, k, j), t = board[xy[0]][xy[1]];
+        if (t) tiles.push(t);
+      }
+      var target = 0;
+      for (var i = 0; i < tiles.length; i++) {
+        var t = tiles[i];
+        if (i + 1 < tiles.length && tiles[i + 1].v === t.v) {
+          var t2 = tiles[i + 1];
+          var pos = coords(dir, k, target); target++;
+          placements.push({ t: t, r: pos[0], c: pos[1], v: t.v * 2, merged: true });
+          drops.push(t2);
+          gained += t.v * 2;
+          changed = true;
+          i++;
+        } else {
+          var pos = coords(dir, k, target); target++;
+          placements.push({ t: t, r: pos[0], c: pos[1], v: t.v, merged: false });
+          if (t.r !== pos[0] || t.c !== pos[1]) changed = true;
+        }
+      }
+    }
+    if (!changed) return;
+
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) board[r][c] = null;
+    placements.forEach(function (p) {
+      if (p.merged) p.t._from = p.t.v;
+      p.t.r = p.r; p.t.c = p.c; p.t.v = p.v;
+      board[p.r][p.c] = p.t;
+    });
+
+    score += gained;
+    if (score > best) { best = score; try { localStorage.setItem('whitdust-2048-best', best); } catch (e) {} }
+
+    var nt = addTile();
+    var newIds = new Set();
+    if (nt) newIds.add(nt.id);
+    paintScore();
+    render(newIds);
+
+    checkWin();
+    if (!canMove()) showOverlay('没有可移动的格子了。', false);
   }
 
   function checkWin(){
@@ -251,8 +312,7 @@
   document.getElementById('restart').onclick = function(){ start(); };
 
   document.addEventListener('keydown', function(e){
-    var k = e.key;
-    var dir = null;
+    var k = e.key, dir = null;
     if (k === 'ArrowLeft' || k === 'a' || k === 'A') dir = 'left';
     else if (k === 'ArrowRight' || k === 'd' || k === 'D') dir = 'right';
     else if (k === 'ArrowUp' || k === 'w' || k === 'W') dir = 'up';
