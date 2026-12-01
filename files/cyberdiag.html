@@ -121,19 +121,53 @@
   .cell.cur { outline: 2px solid var(--accent); outline-offset: 1px; }
   /* 移动端：左右栏的抽屉开关，桌面端不显示 */
   .drawer-btns { display: none; }
+  .drawer-mask { display: none; }
+  .drawer-close { display: none; }
+
+  /* ===== 移动端（≤860px）=====
+     桌面端的「左退出 / 中答题 / 右点阵」换成：
+     答题页顶部一条吸顶工具栏（退出 / 答题卡），左右栏变成可拉开的抽屉，
+     点按钮、点遮罩、点 × 都能关上；抽屉内容可滚动；输入 16px 防 iOS 聚焦放大。 */
   @media (max-width: 860px) {
-    .drawer-btns { display: flex; gap: 8px; margin-bottom: 12px; }
-    .drawer-btns .btn { flex: 1; }
-  }
-  @media (max-width: 860px) {
+    .wrap { padding: calc(20px + env(safe-area-inset-top)) 14px calc(48px + env(safe-area-inset-bottom)); }
+    .panel { padding: 20px 16px; }
+    header.top h1 { font-size: 1.45rem; }
+    .drawer-btns {
+      display: flex; gap: 8px; position: sticky; top: 0; z-index: 40;
+      padding: 8px 0 10px; margin: -4px 0 8px; background: var(--panel);
+    }
+    .drawer-btns .btn { flex: 1; min-height: 44px; font-size: .95rem; }
     .page-layout { display: block; }
     .side-col {
-      position: fixed; top: 0; bottom: 0; width: 280px; max-width: 82vw;
+      position: fixed; top: 0; bottom: 0; left: 0; width: min(320px, 86vw);
       background: var(--panel-top); border-right: 1px solid var(--line);
       transform: translateX(-100%); transition: transform .22s ease; z-index: 60;
+      display: flex; flex-direction: column;
     }
     .side-col.side-right { right: 0; left: auto; border-right: 0; border-left: 1px solid var(--line); transform: translateX(100%); }
     .side-col.open { transform: translateX(0); }
+    .side-inner { padding: 52px 12px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; flex: 1; }
+    .drawer-close {
+      display: flex; align-items: center; justify-content: center;
+      position: absolute; top: 10px; right: 10px; width: 34px; height: 34px;
+      border-radius: 50%; border: 1px solid var(--line-strong); background: var(--panel);
+      color: var(--fg); font-size: 1.1rem; line-height: 1; cursor: pointer; z-index: 1;
+    }
+    .drawer-mask {
+      display: block; position: fixed; inset: 0; z-index: 55;
+      background: rgba(6, 12, 20, .45); opacity: 0; pointer-events: none; transition: opacity .22s;
+    }
+    .drawer-mask.show { opacity: 1; pointer-events: auto; }
+    body.drawer-open { overflow: hidden; }
+    .opt { min-height: 44px; }
+    .navrow .btn { min-height: 44px; }
+    .scenario { padding: 10px 12px; margin-bottom: 14px; }
+    .scenario .slabel { font-size: 1.05rem; margin-bottom: 8px; }
+    .scenario input { font-size: 16px; }
+    .scenario .shint { font-size: .88rem; margin-top: 6px; }
+    #r-body { overflow-x: auto; }
+    .side-col .btn { width: 100%; }
+    .toast { bottom: calc(20px + env(safe-area-inset-bottom)); }
   }
 </style>
 </head>
@@ -149,6 +183,7 @@
   <div class="page-layout">
     <aside class="side-col side-left">
       <div class="side-inner">
+        <button class="drawer-close" type="button" data-close aria-label="关闭">×</button>
         <button class="btn" id="btn-exit">退出问卷</button>
       </div>
     </aside>
@@ -215,11 +250,13 @@
     </div>
     <aside class="side-col side-right">
       <div class="side-inner">
+        <button class="drawer-close" type="button" data-close aria-label="关闭">×</button>
         <div class="grid" id="grid"></div>
       </div>
     </aside>
   </div>
 </div>
+<div class="drawer-mask" id="drawer-mask"></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -497,9 +534,30 @@ let state = load();
 /* ---------- 视图切换 ---------- */
 const views = ['intro', 'picker', 'quiz', 'result'];
 function show(name) {
+  closeDrawers();
   views.forEach(v => document.getElementById('view-' + v).classList.toggle('hidden', v !== name));
   document.querySelector('.page-layout').classList.toggle('quiz-mode', name === 'quiz');
   window.scrollTo({ top: 0 });
+}
+
+/* ---------- 移动端抽屉（≤860px 生效） ---------- */
+const drawerMask = document.getElementById('drawer-mask');
+function closeDrawers() {
+  document.querySelectorAll('.side-col.open').forEach(el => el.classList.remove('open'));
+  if (drawerMask) drawerMask.classList.remove('show');
+  document.body.classList.remove('drawer-open');
+}
+function openDrawer(sel) {
+  const target = document.querySelector(sel);
+  document.querySelectorAll('.side-col.open').forEach(el => { if (el !== target) el.classList.remove('open'); });
+  target.classList.add('open');
+  drawerMask.classList.add('show');
+  document.body.classList.add('drawer-open');
+}
+function scrollQuizTop() {
+  if (!window.matchMedia('(max-width: 860px)').matches) return;
+  const el = document.getElementById('view-quiz');
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 /* ---------- 右侧点阵：5 列，填满=已答，点击跳题 ---------- */
@@ -514,7 +572,10 @@ function renderGrid() {
     const d = document.createElement('button');
     d.className = 'cell' + (ans[idx] != null ? ' filled' : '') + (idx === cur.idx ? ' cur' : '');
     d.textContent = idx + 1;
-    d.onclick = () => { cur.idx = idx; renderQuestion(); };
+    d.onclick = () => {
+      cur.idx = idx; renderQuestion();
+      if (window.matchMedia('(max-width: 860px)').matches) closeDrawers();
+    };
     return d;
   };
   if (s.items && s.dims) {
@@ -637,6 +698,7 @@ function renderQuestion() {
       // 未答过：自动进下一题；已答过（回看）：不跳，停在当前题
       if (wasEmpty && i < s.count - 1) cur.idx = i + 1;
       renderQuestion();
+      if (wasEmpty && i < s.count - 1) scrollQuizTop();
     };
     opts.appendChild(b);
   });
@@ -647,12 +709,13 @@ function renderQuestion() {
   document.getElementById('btn-next').textContent = (i === s.count - 1) ? '看结果' : '下一题';
   renderGrid();
 }
-document.getElementById('btn-prev').onclick = () => { if (cur.idx > 0) { cur.idx--; renderQuestion(); } };
+document.getElementById('btn-prev').onclick = () => { if (cur.idx > 0) { cur.idx--; renderQuestion(); scrollQuizTop(); } };
 document.getElementById('btn-next').onclick = () => {
   const s = SCALES[cur.id];
   if (cur.idx === s.count - 1) { showResult(cur.id); return; }
   cur.idx++;
   renderQuestion();
+  scrollQuizTop();
 };
 
 /* ---------- 计分 ---------- */
@@ -768,8 +831,19 @@ document.getElementById('scenario-input').addEventListener('input', (e) => {
 });
 document.getElementById('btn-start').onclick = () => { renderCards(); show('picker'); };
 document.getElementById('btn-exit').onclick = () => { renderCards(); show('picker'); };
-document.getElementById('btn-drawer-left').onclick = () => document.querySelector('.side-left').classList.toggle('open');
-document.getElementById('btn-drawer-right').onclick = () => document.querySelector('.side-right').classList.toggle('open');
+document.getElementById('btn-drawer-left').onclick = () => {
+  const el = document.querySelector('.side-left');
+  el.classList.contains('open') ? closeDrawers() : openDrawer('.side-left');
+};
+document.getElementById('btn-drawer-right').onclick = () => {
+  const el = document.querySelector('.side-right');
+  el.classList.contains('open') ? closeDrawers() : openDrawer('.side-right');
+};
+drawerMask.onclick = closeDrawers;
+document.querySelectorAll('[data-close]').forEach(b => { b.onclick = closeDrawers; });
+window.addEventListener('resize', () => {
+  if (!window.matchMedia('(max-width: 860px)').matches) closeDrawers();
+});
 document.querySelectorAll('[data-go]').forEach(b => {
   b.onclick = () => { const t = b.getAttribute('data-go'); if (t === 'picker') renderCards(); show(t); };
 });
