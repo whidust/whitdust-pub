@@ -782,9 +782,10 @@ html[data-theme="dark"] .pool { display: grid; }
        规则：section 的 id 前缀 = 大区（tools- / game- / docs- / profile-），
        show() 用 id 前缀判断这一页归哪个区，所以以后加页时 id 前缀要跟区走。 -->
   <nav class="sub-nav">
-    <!-- 工具区：网页工具（打开就能用） -->
+    <!-- 工具区：网页工具（打开就能用） + 提示词（阅读页） -->
     <div class="sub-nav-group" data-group="tools">
       <a href="#tools-web"     class="sub-nav-btn" data-target="tools-web">网页工具</a>
+      <a href="#tools-prompts" class="sub-nav-btn" data-target="tools-prompts">提示词</a>
     </div>
     <!-- 游戏区：小游戏（网页能玩） + 经验（经验分享） -->
     <div class="sub-nav-group" data-group="game">
@@ -870,6 +871,18 @@ html[data-theme="dark"] .pool { display: grid; }
         <li><a href="files/linebreak.html" target="_blank" rel="noopener">代码换行处理工具（压缩 / 展开）</a> <span class="meta">.html</span></li>
         <li><a href="files/mapping.html" target="_blank" rel="noopener">映射表</a> <span class="meta">.html</span></li>
         <li><a href="files/replacer.html" target="_blank" rel="noopener">替换器</a> <span class="meta">.html</span></li>
+      </ul>
+    </section>
+
+    <!-- ============ 工具区 / 提示词（2026-12-02 重建：只放白尘自己的两份提示词。
+         旧版挂在这里的「赛博诊断 · 网页版」已删，赛博诊断只在网页工具里出现。） ============ -->
+    <section class="page content-block" id="tools-prompts">
+      <h1>提示词</h1>
+      <p class="lead">白尘严选</p>
+
+      <ul class="item-list">
+        <li><a href="files/prompt-general.html" target="_blank" rel="noopener">通用提示词</a> <span class="meta">给会话窗口用 · 粘在对话开头</span></li>
+        <li><a href="files/prompt-agent.html" target="_blank" rel="noopener">通用助手准则</a> <span class="meta">给 Agent 用 · 当系统提示词</span></li>
       </ul>
     </section>
 
@@ -1214,6 +1227,7 @@ html[data-theme="dark"] .pool { display: grid; }
   var pages = [
     'home',
     'tools-web',
+    'tools-prompts',
     'game-mini', 'game-skylines',
     'docs-summary',
     'profile-intro', 'profile-notes', 'profile-contact'

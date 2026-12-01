@@ -86,6 +86,27 @@
     border:1px solid var(--line); border-radius:var(--radius-sm); padding:14px; font:inherit; font-size:.9rem;
   }
   .hidden{display:none !important}
+  /* 说明页底部按钮行 */
+  .startrow{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:6px}
+  /* 批量复制弹窗 */
+  .modal{position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(6,12,20,.45)}
+  .modal[hidden]{display:none}
+  .modal-box{
+    width:min(460px,100%); max-height:84vh; overflow:auto;
+    background:var(--panel); border:1px solid var(--line-strong); border-radius:var(--radius);
+    box-shadow:0 20px 50px rgba(20,40,60,.28); padding:22px 20px;
+  }
+  .modal-box h3{margin:0 0 .4em; font-size:1.08rem}
+  .batch-row{
+    display:flex; align-items:center; gap:10px; padding:11px 6px;
+    border-bottom:1px solid var(--line); cursor:pointer;
+  }
+  .batch-row:last-child{border-bottom:0}
+  .batch-row input{width:18px; height:18px; accent-color:var(--accent); flex:none}
+  .batch-row .bt{font-weight:600}
+  .batch-row .bm{color:var(--muted); font-size:.8rem; margin-left:auto; text-align:right}
+  .batch-actions{display:flex; gap:10px; justify-content:flex-end; margin-top:16px}
+  .batch-actions .btn{min-width:96px}
   .tag{display:inline-block; font-size:.78rem; color:var(--muted); border:1px solid var(--line); border-radius:99px; padding:2px 10px; margin-right:6px}
 
   /* 点阵按维度分组（DARS） */
@@ -204,7 +225,10 @@
     </p>
     <p class="muted" id="privnote">所有作答只存在本机浏览器，清空浏览器数据即消失。</p>
     <p class="muted">题目取自公开量表中文版：SDS 见中国海洋大学心理中心公开页，SAS 见浙江大学心理中心公开页。</p>
-    <button class="btn primary" id="btn-start">选量表</button>
+    <div class="startrow">
+      <button class="btn primary" id="btn-start">选量表</button>
+      <button class="btn" id="btn-batch">批量复制结果</button>
+    </div>
   </section>
 
   <!-- 选量表 -->
@@ -247,7 +271,6 @@
       <button class="btn" data-go="picker">回到量表列表</button>
       <button class="btn" id="btn-copy">复制结构化文本</button>
     </div>
-    <textarea id="r-text" class="hidden"></textarea>
   </section>
     </div>
     <aside class="side-col side-right">
@@ -260,6 +283,19 @@
 </div>
 <div class="drawer-mask" id="drawer-mask"></div>
 <div class="toast" id="toast"></div>
+
+<!-- 批量复制：只列已填完的量表，可多选 -->
+<div class="modal" id="batch-modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="batch-title">
+    <h3 id="batch-title">批量复制结果</h3>
+    <p class="muted">只列出已经填完的量表。勾选要复制的，复制后直接粘给 AI，配上「结果分析」提示词就能用。</p>
+    <div id="batch-list"></div>
+    <div class="batch-actions">
+      <button type="button" class="btn" id="batch-cancel">取消</button>
+      <button type="button" class="btn primary" id="batch-copy" disabled>复制所选</button>
+    </div>
+  </div>
+</div>
 
 <script>
 /* ============================================================
@@ -763,21 +799,115 @@ function scoreSCL90(ans) {
   return { total, mean, positive, negative: ans.length - positive, posMean, factors };
 }
 
+/* ---------- 复制给 AI 的文本 ----------
+   格式：表头 + 完成情况 + 选项图例 + 计分结果 + 逐题（题号｜题干｜作答｜计分）。
+   单份复制和批量复制共用；批量时按量表顺序拼成一整份。 */
+function scaleCite(s) {
+  return s.cite ? s.cite.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim() : '';
+}
+function buildScaleText(id) {
+  const s = SCALES[id];
+  const ans = (state.answers && state.answers[id]) || new Array(s.count).fill(null);
+  const done = ans.filter(v => v != null).length;
+  const full = done === s.count;
+  const L = ['【' + s.name + '】'];
+  const cite = scaleCite(s);
+  if (cite) L.push('出处：' + cite);
+  L.push('完成情况：' + done + ' / ' + s.count + (full ? '（已完成）' : '（未完成）'));
+  L.push('选项：' + s.options.map(o => o.v + '=' + o.label).join('｜'));
+
+  if (id === 'sds' || id === 'sas') {
+    const rev = new Set(s.reverse);
+    L.push('反向计分题（按 5 − 作答 折算）：' + s.reverse.join('、'));
+    if (full) {
+      const r = id === 'sds' ? scoreSDS(ans) : scoreSAS(ans);
+      L.push('计分结果：总粗分 ' + r.raw + '｜标准分 ' + r.std + '｜分级 ' + r.level);
+    } else {
+      L.push('计分结果：未完成，不计分');
+    }
+    L.push('逐题（题号｜题干｜作答｜计分）：');
+    ans.forEach((v, i) => {
+      const no = i + 1;
+      const raw = v == null ? '未答' : String(v);
+      const sc = v == null ? '—' : String(rev.has(no) ? 5 - v : v);
+      L.push(no + '｜' + s.items[i].t + '｜' + raw + '｜' + sc);
+    });
+  } else if (id === 'dars') {
+    const r = scoreDARS(ans);
+    const scen = (state.scenarios && state.scenarios.dars) || {};
+    L.push('维度例子：' + s.dims.map(d => d.k + ' ' + d.name + '=' + ((scen[d.k] || '').trim() || '（未填）')).join('；'));
+    if (full) {
+      L.push('计分结果：总分 ' + r.total + ' / ' + r.max + '；' +
+        s.dims.map(d => d.name + ' ' + r.dims[d.k].total + '/' + r.dims[d.k].max).join('；'));
+    } else {
+      L.push('计分结果：未完成，不计分');
+    }
+    L.push('逐题（题号｜维度｜题干｜作答）：');
+    ans.forEach((v, i) => {
+      const it = s.items[i];
+      const dim = (s.dims.find(d => d.k === it.f) || {}).name || it.f;
+      L.push((i + 1) + '｜' + dim + '｜' + it.t + '｜' + (v == null ? '未答' : v));
+    });
+  } else {
+    const r = scoreSCL90(ans);
+    if (full) {
+      const keys = Object.keys(r.factors).sort((a, b) => r.factors[b].mean - r.factors[a].mean);
+      L.push('计分结果：总分 ' + r.total + '｜总均分 ' + r.mean + '｜阳性项目数 ' + r.positive +
+        '｜阴性项目数 ' + r.negative + '｜阳性症状均分 ' + r.posMean);
+      L.push('因子均分（由高到低）：' + keys.map(k => k + ' ' + r.factors[k].mean).join('；'));
+    } else {
+      L.push('计分结果：未完成，不计分');
+    }
+    L.push('逐题（题号｜因子｜题干｜作答）：');
+    ans.forEach((v, i) => {
+      L.push((i + 1) + '｜' + s.items[i].f + '｜' + s.items[i].t + '｜' + (v == null ? '未答' : v));
+    });
+  }
+  return L.join('\n');
+}
+
+function buildBatchText(ids) {
+  return '赛博诊断 · 量表作答记录（共 ' + ids.length + ' 份：' +
+    ids.map(id => SCALES[id].name).join('、') + '）\n\n' +
+    ids.map(id => buildScaleText(id)).join('\n\n') + '\n';
+}
+
+function copyText(text) {
+  return new Promise(function (resolve) {
+    function fallback() {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      resolve(ok);
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { resolve(true); }, fallback);
+    } else {
+      fallback();
+    }
+  });
+}
+
 /* ---------- 结果 ---------- */
 function showResult(id) {
   const s = SCALES[id];
   const ans = state.answers[id];
   let body = '';
-  let text = '';
 
   if (id === 'sds') {
     const r = scoreSDS(ans);
     body = '<p><strong>总粗分：</strong>' + r.raw + '　<strong>标准分：</strong>' + r.std + '　<strong>分级：</strong>' + r.level + '</p>';
-    text = 'SDS 总粗分 ' + r.raw + '，标准分 ' + r.std + '，分级 ' + r.level;
   } else if (id === 'sas') {
     const r = scoreSAS(ans);
     body = '<p><strong>总粗分：</strong>' + r.raw + '　<strong>标准分：</strong>' + r.std + '　<strong>分级：</strong>' + r.level + '</p>';
-    text = 'SAS 总粗分 ' + r.raw + '，标准分 ' + r.std + '，分级 ' + r.level;
   } else if (id === 'dars') {
     const r = scoreDARS(ans);
     let rows = '';
@@ -787,7 +917,6 @@ function showResult(id) {
     });
     body = '<p><strong>总分：</strong>' + r.total + ' / ' + r.max + '</p>' +
       '<table><thead><tr><th>维度</th><th>得分</th><th>满分</th><th>均分</th></tr></thead><tbody>' + rows + '</tbody></table>';
-    text = 'DARS 总分 ' + r.total + ' / ' + r.max;
   } else {
     const r = scoreSCL90(ans);
     let rows = '';
@@ -796,7 +925,6 @@ function showResult(id) {
     body = '<p><strong>总分：</strong>' + r.total + '　<strong>总均分：</strong>' + r.mean + '</p>' +
       '<p><strong>阳性项目数：</strong>' + r.positive + '　<strong>阴性项目数：</strong>' + r.negative + '　<strong>阳性症状均分：</strong>' + r.posMean + '</p>' +
       '<table><thead><tr><th>因子</th><th>均分</th><th>题数</th></tr></thead><tbody>' + rows + '</tbody></table>';
-    text = 'SCL-90 总分 ' + r.total + '，总均分 ' + r.mean + '，阳性项目数 ' + r.positive + '，阳性症状均分 ' + r.posMean;
   }
 
   // 逐题记录
@@ -809,14 +937,10 @@ function showResult(id) {
 
   document.getElementById('r-title').textContent = s.name + ' · 结果';
   document.getElementById('r-body').innerHTML = body;
-  const ta = document.getElementById('r-text');
-  ta.value = '【' + s.name + ' 筛查结果】\n' + text + '\n\n逐题：' + ans.map((v, i) => (i + 1) + '=' + (v == null ? '未答' : v)).join('，');
-  ta.classList.add('hidden');
-  document.getElementById('btn-copy').onclick = () => {
-    ta.classList.remove('hidden');
-    ta.select();
-    try { document.execCommand('copy'); } catch (e) {}
-    if (navigator.clipboard) { navigator.clipboard.writeText(ta.value).catch(() => {}); }
+  document.getElementById('btn-copy').onclick = function () {
+    copyText(buildScaleText(id)).then(function (ok) {
+      toast(ok ? '已复制：题号、题目、作答和计分都在里面' : '复制失败，请手动选择文本');
+    });
   };
   show('result');
 }
@@ -854,6 +978,52 @@ document.getElementById('btn-clear').onclick = () => {
   localStorage.removeItem(STORE_KEY);
   state = {};
   renderCards();
+};
+
+/* ---------- 批量复制：只列已经填完的量表，默认全选 ---------- */
+const batchModal = document.getElementById('batch-modal');
+const batchList = document.getElementById('batch-list');
+const batchCopy = document.getElementById('batch-copy');
+
+function completedIds() {
+  return Object.keys(SCALES).filter(function (id) {
+    const a = state.answers && state.answers[id];
+    return Array.isArray(a) && a.every(function (v) { return v != null; });
+  });
+}
+function syncBatchBtn() {
+  batchCopy.disabled = !batchList.querySelector('input[type="checkbox"]:checked');
+}
+function openBatch() {
+  const ids = completedIds();
+  if (!ids.length) { toast('还没有填完的量表，先去做一份吧。'); return; }
+  batchList.innerHTML = '';
+  ids.forEach(function (id) {
+    const s = SCALES[id];
+    const row = document.createElement('label');
+    row.className = 'batch-row';
+    row.innerHTML = '<input type="checkbox" value="' + id + '" checked>' +
+      '<span class="bt">' + s.name + '</span>' +
+      '<span class="bm">已答 ' + s.count + ' / ' + s.count + '</span>';
+    row.querySelector('input').addEventListener('change', syncBatchBtn);
+    batchList.appendChild(row);
+  });
+  syncBatchBtn();
+  batchModal.hidden = false;
+}
+function closeBatch() { batchModal.hidden = true; }
+
+document.getElementById('btn-batch').onclick = openBatch;
+document.getElementById('batch-cancel').onclick = closeBatch;
+batchModal.addEventListener('click', function (e) { if (e.target === batchModal) closeBatch(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !batchModal.hidden) closeBatch(); });
+batchCopy.onclick = function () {
+  const ids = Array.prototype.map.call(batchList.querySelectorAll('input:checked'), function (el) { return el.value; });
+  if (!ids.length) return;
+  copyText(buildBatchText(ids)).then(function (ok) {
+    if (ok) { closeBatch(); toast('已复制 ' + ids.length + ' 份量表结果'); }
+    else { toast('复制失败，请手动选择文本'); }
+  });
 };
 </script>
 </body>
