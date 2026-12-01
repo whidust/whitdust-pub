@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>2048 · 白尘的小游戏</title>
 <script src="theme.js"></script>
+<script src="back.js"></script>
 <style>
   :root{
     --bg-top:#eff6fe; --bg-bottom:#dbeaf8;
@@ -30,11 +31,9 @@
     font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
     color:var(--fg); background:linear-gradient(180deg,var(--bg-top),var(--bg-bottom)) fixed;
     display:flex; justify-content:center;
-    padding:calc(18px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
+    padding:calc(72px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
   }
   .wrap{width:100%; max-width:26.5rem; display:flex; flex-direction:column; gap:14px}
-  a.back{color:var(--muted); text-decoration:none; font-size:.86rem}
-  a.back:hover{color:var(--accent)}
   h1{margin:0; font-size:1.5rem}
   .lead{margin:0; color:var(--muted); font-size:.92rem}
   .bar{display:flex; align-items:stretch; gap:10px}
@@ -80,9 +79,8 @@
   .ov-actions .btn{min-height:42px}
 </style>
 </head>
-<body>
+<body data-back="../index.html#game-mini">
 <div class="wrap">
-  <a class="back" href="../index.html#game-mini">← 回游戏区</a>
   <header>
     <h1>2048</h1>
     <p class="lead">方向键 / 滑动。合并到 2048 就算赢。</p>

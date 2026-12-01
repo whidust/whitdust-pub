@@ -27,6 +27,8 @@
   --glow-b: rgba(163, 205, 236, 0.46);
   --panel: #fbfdff;
   --panel-top: #ffffff;
+  /* 碎碎念卡片：比页面底色深一档 */
+  --note-bg: #e4eef9;
   --line: #cfe0f2;
   --line-strong: #b9d3ea;
   --fg: #22303f;
@@ -58,6 +60,8 @@ html[data-theme="dark"] {
   --glow-b: rgba(58, 104, 152, 0.40);
   --panel: #17232f;
   --panel-top: #1e2d3c;
+  /* 碎碎念卡片：深色下比页面再深一档 */
+  --note-bg: #0b1621;
   --line: #24384a;
   --line-strong: #2f4759;
   --fg: #dce7f2;
@@ -152,7 +156,7 @@ html[data-theme="dark"] .bg-net { opacity: 1; }
 
 .wrap { position: relative; z-index: 1; max-width: var(--max); margin: 0 auto; padding: 3rem 1.5rem 5rem; }
 
-/* 顶部：左边一个「回到主页」，中间四个大区按钮整体居中 */
+/* 顶部：四个大区按钮整体居中；返回主页的箭头由 files/back.js 统一注入 */
 .site-nav { position: relative; display: flex; justify-content: center; gap: 0.65rem; margin: 0 0 0.75rem; flex-wrap: wrap; }
 .main-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.65rem; }
 
@@ -181,9 +185,6 @@ html[data-theme="dark"] .bg-net { opacity: 1; }
   border-color: transparent; color: #f6fbff;
   box-shadow: 0 10px 30px rgba(63, 116, 168, 0.28);
 }
-
-/* 主页按钮：放在最左，样式跟四个大区按钮一样；已经在主页时由脚本把它藏起来 */
-.site-nav a.back { position: absolute; left: 0; top: 0; }
 
 /* ===== 子定向栏：跟在大区按钮下面一排，比主按钮轻一圈 ===== */
 .sub-nav {
@@ -381,6 +382,40 @@ a:hover { text-decoration: underline; }
 .item-list .meta { color: var(--muted); font-size: 0.85rem; }
 .post-empty { margin: 0.9rem 0 0; color: var(--muted); font-size: 0.92rem; }
 
+/* ===== 碎碎念卡片（2026-12-02）=====
+   底色比页面深一档；折叠时露出开头三行（下缘渐隐），点一下原地展开全文，再点收起。 */
+.notes { display: grid; gap: 14px; margin-top: 4px; }
+.note {
+  background: var(--note-bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-soft);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.note:hover { border-color: var(--line-strong); }
+.note-head {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 13px 18px 11px;
+  background: transparent; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.note-date { font-size: 0.8rem; color: var(--muted); letter-spacing: 0.05em; font-variant-numeric: tabular-nums; }
+.note-arrow { width: 18px; height: 18px; color: var(--muted); flex: none; transition: transform 0.22s ease; }
+.note.open .note-arrow { transform: rotate(180deg); }
+.note-body { position: relative; padding: 0 18px 14px; }
+.note-body p { margin: 0; text-align: justify; }
+.note:not(.open) .note-body p {
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.note:not(.open) .note-body::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2.6em;
+  background: linear-gradient(180deg, transparent, var(--note-bg));
+  pointer-events: none;
+}
+@media (max-width: 34rem) {
+  .note-head { padding: 12px 14px 10px; }
+  .note-body { padding: 0 14px 12px; }
+}
+
 /* 栏目：切换时新版块淡入上移，不是硬跳 */
 .page { display: none; }
 .page.active { display: block; animation: pageIn 0.42s cubic-bezier(0.22, 0.61, 0.36, 1); }
@@ -397,9 +432,6 @@ a:hover { text-decoration: underline; }
   /* 大区按钮放开最小宽度，否则 4 个 × 7.8rem 在窄屏上会溢出 */
   .main-nav { width: 100%; gap: 0.55rem; }
   .main-nav a { flex: 1 1 calc(50% - 0.55rem); min-width: 0; padding: 0.78rem 0.9rem; font-size: 1rem; }
-
-  /* 「主页」不能再绝对定位，否则会压住铺满整行的大区按钮 */
-  .site-nav a.back { position: static; width: auto; padding: 0.6rem 1.4rem; }
 
   .sub-nav { gap: 0.38rem; margin-bottom: 1.6rem; }
   .sub-nav-group { gap: 0.38rem; }
@@ -419,7 +451,6 @@ a:hover { text-decoration: underline; }
   .wrap { padding: 1.4rem 0.9rem 3rem; }
 
   .site-nav { gap: 0.45rem; margin-bottom: 0.6rem; }
-  .site-nav a.back { position: static; width: 100%; }
 
   .main-nav { gap: 0.45rem; }
   .main-nav a { flex: 1 1 calc(50% - 0.45rem); min-width: 0; padding: 0.72rem 0.6rem; font-size: 0.95rem; }
@@ -434,6 +465,11 @@ a:hover { text-decoration: underline; }
   .panel h2 { font-size: 1rem; margin: 1.9rem 0 0.8rem; }
 
   .to-top { margin-top: 2rem; }
+}
+
+/* 手机端顶栏收起后，返回箭头固定在左上角；给分区页让出一段空白，别压住子导航和标题 */
+@media (max-width: 48rem) {
+  body.has-back .wrap { padding-top: 4.4rem; }
 }
 
 /* ===== 主题切换按钮：右上角一个圆钮 ===== */
@@ -730,7 +766,7 @@ html[data-theme="dark"] .pool { display: grid; }
 }
 </style>
 </head>
-<body>
+<body data-back="#home">
 <div class="bg-layer bg-flow" aria-hidden="true"></div>
 <canvas class="bg-layer bg-net" id="bg-net" aria-hidden="true"></canvas>
 <button type="button" class="theme-btn" id="theme-btn" aria-label="切换深浅色" title="切换深浅色">☾</button>
@@ -767,7 +803,6 @@ html[data-theme="dark"] .pool { display: grid; }
 
     <!-- ===== 主定向栏：四个大区 ===== -->
     <nav class="site-nav main-nav-bar">
-    <a href="#home" class="back">主页</a>
     <div class="main-nav">
       <a href="#tools"   class="main-nav-btn" data-group="tools">工具区</a>
       <a href="#game"    class="main-nav-btn" data-group="game">游戏区</a>
@@ -918,12 +953,25 @@ html[data-theme="dark"] .pool { display: grid; }
       <h1>碎碎念</h1>
       <p class="lead">真的是碎碎念...</p>
 
-      <ul class="item-list">
-        <!-- 文章条目格式（照抄这一行改）：
-             <li><a href="files/posts/文件名.html" target="_blank" rel="noopener">标题</a> <span class="meta">2026-11-23</span></li>
-        -->
-      </ul>
-      <p class="post-empty">还没有文章。</p>
+      <!-- 卡片格式（照抄一张改）：
+           <article class="note">
+             <button type="button" class="note-head" aria-expanded="false" aria-controls="note-编号">
+               <span class="note-date">2026-12-02</span>
+               <svg class="note-arrow" ...>…</svg>
+             </button>
+             <div class="note-body" id="note-编号"><p>正文</p></div>
+           </article> -->
+      <div class="notes" id="notes">
+        <article class="note">
+          <button type="button" class="note-head" aria-expanded="false" aria-controls="note-1">
+            <span class="note-date">2026-12-02</span>
+            <svg class="note-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="note-body" id="note-1">
+            <p>自从购买了这个域名，我倒也思考过很多到底该做什么内容之类的问题。想来想去，自己也没有什么好东西值得放上去，只能把它当做一种，类似于展示柜一样的东西，把我觉得比较好，或者我用起来比较顺手的东西放上去。亦或者一些我认为别人可能有需要的东西放上去，这便是初衷了。</p>
+          </div>
+        </article>
+      </div>
     </section>
 
     <!-- ============ 内容块 · 个人区 / 联系方式 ============ -->
@@ -1275,11 +1323,9 @@ html[data-theme="dark"] .pool { display: grid; }
       a.classList.toggle('active', a.getAttribute('data-target') === want);
     });
 
-    // 主页上：整条子栏不占位置，「主页」返回键也藏起来
+    // 主页上：整条子栏不占位置（返回箭头由 files/back.js 按 hash 自己显隐）
     var subNav = document.querySelector('.sub-nav');
     if (subNav) subNav.style.display = group ? '' : 'none';
-    var back = document.querySelector('.site-nav a.back');
-    if (back) back.style.display = (want === 'home') ? 'none' : '';
 
     window.scrollTo(0, 0);
 
@@ -1293,6 +1339,23 @@ html[data-theme="dark"] .pool { display: grid; }
   }
   window.addEventListener('hashchange', show);
   show();
+
+  // 碎碎念卡片：点标题行展开/收起；折叠状态下点正文也能展开
+  document.querySelectorAll('.note').forEach(function (card) {
+    var head = card.querySelector('.note-head');
+    function setOpen(open) {
+      card.classList.toggle('open', open);
+      head.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    head.addEventListener('click', function () {
+      setOpen(!card.classList.contains('open'));
+    });
+    card.addEventListener('click', function (e) {
+      if (card.classList.contains('open')) return;
+      if (e.target.closest('.note-head')) return;
+      setOpen(true);
+    });
+  });
 </script>
 
 <script>
@@ -1777,5 +1840,6 @@ html[data-theme="dark"] .pool { display: grid; }
   start();
 })();
 </script>
+<script src="files/back.js"></script>
 </body>
 </html>

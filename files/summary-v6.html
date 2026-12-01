@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>系统化总结 V6</title>
 <script src="theme.js"></script>
+<script src="back.js"></script>
 <style>
 /* ─────────────────────────────────────────────
    配色令牌：浅色写在 :root，深色由 html[data-theme="dark"] 覆盖。
@@ -44,9 +45,9 @@ html[data-theme="dark"] {
   --shadow-soft: 0 3px 14px rgba(0, 0, 0, 0.38);
 }
 
-html { scroll-padding-top: 3.8rem; }
-/* 点目录跳转时，给吸顶栏让出位置，别让标题藏在它后面 */
-article h1, article h2, article h3, article h4 { scroll-margin-top: 3.8rem; }
+html { scroll-padding-top: 1.2rem; }
+/* 点目录跳转时，给顶部留一点呼吸空间 */
+article h1, article h2, article h3, article h4 { scroll-margin-top: 1.2rem; }
 
 body {
   margin: 0;
@@ -61,40 +62,22 @@ a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* 顶栏：返回入口 */
-.top {
-  position: sticky; top: 0; z-index: 20;
-  padding: .6rem 1.2rem;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
-  font-size: .9rem;
-}
-.top a {
-  display: inline-block;
-  padding: .28rem .9rem;
-  background: var(--panel-top);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  color: var(--fg);
-}
-.top a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
-
-/* 三栏骨架：目录 / 正文 / 更新日志 */
+/* 三栏骨架：目录 / 正文 / 更新日志；顶部留出返回箭头的空白带 */
 .layout {
   display: grid;
   grid-template-columns: 16rem minmax(0, 44rem) 21rem;
   gap: 2.2rem;
   justify-content: center;
   align-items: start;
-  padding: 1.5rem 1.2rem 6rem;
+  padding: 4.6rem 1.2rem 6rem;
   max-width: 92rem;
   margin: 0 auto;
 }
 
 /* 左：目录（面板卡片） */
 nav.toc {
-  position: sticky; top: 3.4rem;
-  max-height: calc(100vh - 4.5rem);
+  position: sticky; top: 4.6rem;
+  max-height: calc(100vh - 5.8rem);
   overflow: auto;
   overscroll-behavior: contain;
   padding: .85rem 1rem;
@@ -115,8 +98,8 @@ nav.toc a:hover { background: var(--accent-soft); text-decoration: none; }
 
 /* 右：更新日志（每条一个折叠） */
 aside.log {
-  position: sticky; top: 3.4rem;
-  max-height: calc(100vh - 4.5rem);
+  position: sticky; top: 4.6rem;
+  max-height: calc(100vh - 5.8rem);
   overflow: auto;
   overscroll-behavior: contain;
   padding: 1rem 1.1rem;
@@ -159,14 +142,15 @@ article th, article td {
   aside.log { grid-column: 1 / -1; position: static; max-height: none; }
 }
 @media (max-width: 48rem) {
-  .layout { display: block; padding: 1rem .9rem 4rem; }
+  .layout { display: block; padding: 4.4rem .9rem 4rem; }
   nav.toc { position: static; max-height: none; margin-bottom: 1.5rem; }
   aside.log { margin-top: 1.5rem; }
+  /* 手机端正文占满整行，跳目录时给左上角的返回箭头让位 */
+  article h1, article h2, article h3, article h4 { scroll-margin-top: 4.4rem; }
 }
 </style>
 </head>
-<body>
-<div class="top"><a href="../index.html#docs">← 返回文档</a></div>
+<body data-back="../index.html#docs-summary">
 <div class="layout">
 <nav class="toc"><ol>
 <li class="lvl2"><a href="#h13">导言</a></li>

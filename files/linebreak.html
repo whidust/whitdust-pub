@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>代码换行处理工具 · 压缩 & 展开</title>
     <script src="theme.js"></script>
+    <script src="back.js"></script>
 <style>
 /* ============================================================
    配色与主站 index.html 保持一致：浅色变量在 :root，深色在
@@ -112,6 +113,7 @@ body {
     display: flex;
     justify-content: center;
     padding: clamp(1rem, 2.4vw, 2rem) clamp(.85rem, 2.4vw, 1.5rem);
+    padding-top: 72px;
     min-height: 100vh;
     -webkit-font-smoothing: antialiased;
     transition: color .32s ease;
@@ -417,7 +419,7 @@ textarea:focus-visible {
 }
 </style>
 </head>
-<body>
+<body data-back="../index.html#tools-web">
     <div class="container">
         <div class="main-content">
             <div class="card">

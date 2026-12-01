@@ -6,6 +6,7 @@
     <meta name="color-scheme" content="light dark">
     <title>占位符双向映射器</title>
     <script src="theme.js"></script>
+    <script src="back.js"></script>
     <style>
         /* ========== 配色变量：与主站保持一致 ==========
            浅色放 :root，深色放 html[data-theme="dark"]；
@@ -87,6 +88,7 @@
             margin: 0;
             min-height: 100vh;
             padding: 28px 20px 44px;
+            padding-top: 72px;
             background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%) fixed;
             color: var(--fg);
             font: 15px/1.6 system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
@@ -473,7 +475,7 @@
 
         /* ---------- 手机 ---------- */
         @media (max-width: 720px) {
-            body { padding: 18px 14px 32px; }
+            body { padding: 18px 14px 32px; padding-top: 68px; }
             .card { padding: 16px 14px 16px; }
             .card-title { font-size: 14px; }
             .btn-row { justify-content: flex-start; }
@@ -501,7 +503,7 @@
     </style>
 
 </head>
-<body>
+<body data-back="../index.html#tools-web">
 <div class="container">
     <h1>🔁 占位符双向映射器</h1>
 
