@@ -103,6 +103,9 @@
     <div class="note">
       什么情况该去：情绪或身体不适<strong>连续两周以上</strong>、影响吃饭睡觉上学上班、或者让你有伤害自己的想法。到这一步就别自己扛，去精神科或心理科做正式评估。
     </div>
+    <p class="muted">
+      量表来源（论文级）：SDS 为 Zung 1965（<a href="https://pubmed.ncbi.nlm.nih.gov/14221692/" target="_blank" rel="noopener">PubMed</a>）；SAS 为 Zung 1971；SCL-90 为 Derogatis 1973，中文版王征宇 1984；DARS 为 Rizvi 2015，中文版信效度见 <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12012943/" target="_blank" rel="noopener">BMC Psychology 2025</a>（北大六院团队）。每份量表结果页底部有完整引用。
+    </p>
     <p class="muted" id="privnote">所有作答只存在本机浏览器，清空浏览器数据即消失。</p>
     <p class="muted">题目取自公开量表中文版：SDS 见中国海洋大学心理中心公开页，SAS 见浙江大学心理中心公开页。</p>
     <button class="btn primary" id="btn-start">选量表</button>
@@ -159,7 +162,8 @@ const STORE_KEY = 'cyberdiag.v1';
 const SCALES = {
   sds: {
     name: 'SDS 抑郁自评',
-    desc: '20 题 · 最近一周 · 1–4 分',
+    desc: '20 题 · 最近一周 · 1–4 分',    cite: 'Zung WWK. A Self-Rating Depression Scale. Arch Gen Psychiatry. 1965;12(1):63-70. <a href="https://pubmed.ncbi.nlm.nih.gov/14221692/" target="_blank" rel="noopener">PubMed</a>',
+
     count: 20,
     options: [
       { v: 1, label: '没有或很少时间' },
@@ -194,7 +198,8 @@ const SCALES = {
   },
   sas: {
     name: 'SAS 焦虑自评',
-    desc: '20 题 · 最近一周 · 1–4 分',
+    desc: '20 题 · 最近一周 · 1–4 分',    cite: 'Zung WWK. A Rating Instrument for Anxiety Disorders. Psychosomatics. 1971;12(6):371-379. DOI: 10.1016/S0033-3182(71)71479-0',
+
     count: 20,
     options: [
       { v: 1, label: '没有或很少时间' },
@@ -229,7 +234,8 @@ const SCALES = {
   },
   dars: {
     name: 'DARS 快感缺失',
-    desc: '17 题 · 四维度 · 0–4 分',
+    desc: '17 题 · 四维度 · 0–4 分',    cite: 'Rizvi SJ, et al. Development and validation of the Dimensional Anhedonia Rating Scale (DARS). Psychiatry Res. 2015. 中文版校核：BMC Psychology 2025, 13:410. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12012943/" target="_blank" rel="noopener">论文</a>',
+
     count: 17,
     options: [
       { v: 0, label: '完全不符合' },
@@ -269,7 +275,8 @@ const SCALES = {
   },
   scl90: {
     name: 'SCL-90 症状自评',
-    desc: '90 题 · 九个因子 · 1–5 分',
+    desc: '90 题 · 九个因子 · 1–5 分',    cite: 'Derogatis LR, et al. SCL-90: an outpatient psychiatric rating scale—preliminary report. Psychopharmacol Bull. 1973;9(1):13-28. 中文版：王征宇. 症状自评量表(SCL-90). 上海精神医学. 1984(02). 中国常模：金华等. 中国神经精神疾病杂志. 1986(05).',
+
     count: 90,
     options: [
       { v: 1, label: '没有' },
@@ -553,6 +560,7 @@ function showResult(id) {
   body += '<table><thead><tr><th>题号</th><th>答案</th></tr></thead><tbody>' + rows + '</tbody></table>';
 
   body += '<p class="muted">这是筛查结果，不是诊断。结果文字可以复制到任意 AI 里做进一步分析。</p>';
+  if (s.cite) body += '<p class="muted">来源：' + s.cite + '</p>';
 
   document.getElementById('r-title').textContent = s.name + ' · 结果';
   document.getElementById('r-body').innerHTML = body;
