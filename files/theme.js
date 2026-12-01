@@ -9,9 +9,8 @@
 
   var t = null;
   try { t = localStorage.getItem(key); } catch (e) {}
-  if (t !== 'light' && t !== 'dark') {
-    t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
-  }
+  // 工具页默认亮色：没存过选择就用 light；只有用户明确切过深色才跟随
+  if (t !== 'light' && t !== 'dark') t = 'light';
   root.setAttribute('data-theme', t);
 
   var CSS = [
